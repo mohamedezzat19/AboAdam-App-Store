@@ -32,9 +32,9 @@
       "id": "aboadam-vpn",
       "name": "AboAdam VPN",
       "repository": "mohamedezzat19/AboEzzat-VPN",
-      "packageName": null,
-      "packageVerified": false,
-      "status": "needs-package-verification"
+      "packageName": "com.aboezzat.proxy",
+      "packageVerified": true,
+      "status": "catalogued"
     },
     {
       "id": "aboadam-router",
