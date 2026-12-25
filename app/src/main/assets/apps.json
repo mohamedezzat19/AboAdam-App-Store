@@ -4,31 +4,116 @@
       "id": "share",
       "name": "AboAdam Share",
       "packageName": "com.aboezzat.share",
-      "packageVerified": true
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboAdam-share"
     },
     {
       "id": "cast",
       "name": "AboAdam Cast",
       "packageName": "com.aboezzat.share.legacy",
-      "packageVerified": true
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboEzzat-Cast"
     },
     {
       "id": "receiver",
       "name": "AboAdam Receiver",
       "packageName": "com.aboezzat.receiver",
-      "packageVerified": true
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboEzzat-Receiver"
     },
     {
       "id": "vpn",
       "name": "AboAdam VPN",
       "packageName": "com.aboezzat.proxy",
-      "packageVerified": true
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboEzzat-VPN"
     },
     {
       "id": "router",
       "name": "AboAdam Router",
       "packageName": "com.aboadam.router",
-      "packageVerified": true
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboAdam-Router"
+    },
+    {
+      "id": "player",
+      "name": "AboAdam Player",
+      "packageName": "com.aboezzat.videoplayer",
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboEzzat-Player"
+    },
+    {
+      "id": "proxy-router",
+      "name": "AboEzzat Proxy Router",
+      "packageName": "com.aboezzat.proxyrouter",
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboEzzat-Proxy-Router"
+    },
+    {
+      "id": "multi-audio",
+      "name": "AboEzzat Multi Audio",
+      "packageName": "com.aboezzat.multiaudio",
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboEzzat-Multi-Audio"
+    },
+    {
+      "id": "autotap",
+      "name": "AboAdam AutoTap",
+      "packageName": "com.aboezzat.autotap",
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboAdam-AutoTap"
+    },
+    {
+      "id": "tv-lg",
+      "name": "AboEzzat TV LG",
+      "packageVerified": false,
+      "kind": "repository",
+      "repository": "AboEzzat-TV-LG"
+    },
+    {
+      "id": "social-engine",
+      "name": "AboEzzat Social Engine",
+      "packageVerified": false,
+      "kind": "repository",
+      "repository": "AboEzzat-Social-Engine"
+    },
+    {
+      "id": "downloader",
+      "name": "AboAdam Downloader",
+      "packageVerified": false,
+      "kind": "repository",
+      "repository": "AboAdam_Downloader"
+    },
+    {
+      "id": "tv",
+      "name": "AboEzzat TV",
+      "packageVerified": false,
+      "kind": "repository",
+      "repository": "AboEzzat-TV"
+    },
+    {
+      "id": "remote",
+      "name": "AboEzzat Remote",
+      "packageVerified": false,
+      "kind": "repository",
+      "repository": "AboEzzat-Remote"
+    },
+    {
+      "id": "app-store",
+      "name": "AboAdam App Store",
+      "packageName": "com.aboadam.appstore",
+      "packageVerified": true,
+      "kind": "android_app",
+      "repository": "AboAdam-App-Store"
     }
   ]
 }
