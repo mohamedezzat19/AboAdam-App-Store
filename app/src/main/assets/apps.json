@@ -1,119 +1,14 @@
 {
   "apps": [
-    {
-      "id": "share",
-      "name": "AboAdam Share",
-      "packageName": "com.aboezzat.share",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboAdam-share"
-    },
-    {
-      "id": "cast",
-      "name": "AboAdam Cast",
-      "packageName": "com.aboezzat.share.legacy",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboEzzat-Cast"
-    },
-    {
-      "id": "receiver",
-      "name": "AboAdam Receiver",
-      "packageName": "com.aboezzat.receiver",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboEzzat-Receiver"
-    },
-    {
-      "id": "vpn",
-      "name": "AboAdam VPN",
-      "packageName": "com.aboezzat.proxy",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboEzzat-VPN"
-    },
-    {
-      "id": "router",
-      "name": "AboAdam Router",
-      "packageName": "com.aboadam.router",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboAdam-Router"
-    },
-    {
-      "id": "player",
-      "name": "AboAdam Player",
-      "packageName": "com.aboezzat.videoplayer",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboEzzat-Player"
-    },
-    {
-      "id": "proxy-router",
-      "name": "AboEzzat Proxy Router",
-      "packageName": "com.aboezzat.proxyrouter",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboEzzat-Proxy-Router"
-    },
-    {
-      "id": "multi-audio",
-      "name": "AboEzzat Multi Audio",
-      "packageName": "com.aboezzat.multiaudio",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboEzzat-Multi-Audio"
-    },
-    {
-      "id": "autotap",
-      "name": "AboAdam AutoTap",
-      "packageName": "com.aboezzat.autotap",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboAdam-AutoTap"
-    },
-    {
-      "id": "tv-lg",
-      "name": "AboEzzat TV LG",
-      "packageVerified": false,
-      "kind": "repository",
-      "repository": "AboEzzat-TV-LG"
-    },
-    {
-      "id": "social-engine",
-      "name": "AboEzzat Social Engine",
-      "packageVerified": false,
-      "kind": "repository",
-      "repository": "AboEzzat-Social-Engine"
-    },
-    {
-      "id": "downloader",
-      "name": "AboAdam Downloader",
-      "packageVerified": false,
-      "kind": "repository",
-      "repository": "AboAdam_Downloader"
-    },
-    {
-      "id": "tv",
-      "name": "AboEzzat TV",
-      "packageVerified": false,
-      "kind": "repository",
-      "repository": "AboEzzat-TV"
-    },
-    {
-      "id": "remote",
-      "name": "AboEzzat Remote",
-      "packageVerified": false,
-      "kind": "repository",
-      "repository": "AboEzzat-Remote"
-    },
-    {
-      "id": "app-store",
-      "name": "AboAdam App Store",
-      "packageName": "com.aboadam.appstore",
-      "packageVerified": true,
-      "kind": "android_app",
-      "repository": "AboAdam-App-Store"
-    }
+    {"id":"share","name":"AboAdam Share","packageName":"com.aboezzat.share","packageVerified":true,"kind":"android_app","repository":"AboAdam-share","icon":"⇄","color":"#25C7A5"},
+    {"id":"cast","name":"AboAdam Cast","packageName":"com.aboezzat.share.legacy","packageVerified":true,"kind":"android_app","repository":"AboEzzat-Cast","icon":"▣","color":"#8B7CFF"},
+    {"id":"receiver","name":"AboAdam Receiver","packageName":"com.aboezzat.receiver","packageVerified":true,"kind":"android_app","repository":"AboEzzat-Receiver","icon":"▶","color":"#FF6B83"},
+    {"id":"vpn","name":"AboAdam VPN","packageName":"com.aboezzat.proxy","packageVerified":true,"kind":"android_app","repository":"AboEzzat-VPN","icon":"◈","color":"#43B9FF"},
+    {"id":"router","name":"AboAdam Router","packageName":"com.aboadam.router","packageVerified":true,"kind":"android_app","repository":"AboAdam-Router","icon":"⌁","color":"#FFB454"},
+    {"id":"player","name":"AboAdam Player","packageName":"com.aboezzat.videoplayer","packageVerified":true,"kind":"android_app","repository":"AboEzzat-Player","icon":"♫","color":"#D78BFF"},
+    {"id":"proxy-router","name":"AboEzzat Proxy Router","packageName":"com.aboezzat.proxyrouter","packageVerified":true,"kind":"android_app","repository":"AboEzzat-Proxy-Router","icon":"⌘","color":"#59D6D0"},
+    {"id":"multi-audio","name":"AboEzzat Multi Audio","packageName":"com.aboezzat.multiaudio","packageVerified":true,"kind":"android_app","repository":"AboEzzat-Multi-Audio","icon":"音","color":"#F58CB7"},
+    {"id":"autotap","name":"AboAdam AutoTap","packageName":"com.aboezzat.autotap","packageVerified":true,"kind":"android_app","repository":"AboAdam-AutoTap","icon":"✣","color":"#A8D96C"},
+    {"id":"app-store","name":"AboAdam App Store","packageName":"com.aboadam.appstore","packageVerified":true,"kind":"android_app","repository":"AboAdam-App-Store","icon":"✦","color":"#F4C96B"}
   ]
 }
