@@ -200,11 +200,17 @@ public class MainActivity extends Activity {
         Drawable actual=installed?installedIcon(pkg):null;
         if(actual!=null){
             icon.setImageDrawable(actual); icon.setPadding(dp(7),dp(7),dp(7),dp(7));
+            iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
         }else{
-            TextView glyph=text(app.optString("glyph","✦"),27,white,true);
-            glyph.setGravity(Gravity.CENTER); iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));
+            int artwork=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
+            if(artwork!=0){
+                icon.setImageResource(artwork); icon.setPadding(dp(12),dp(12),dp(12),dp(12));
+                iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
+            }else{
+                TextView glyph=text(app.optString("glyph","✦"),27,white,true);
+                glyph.setGravity(Gravity.CENTER); iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));
+            }
         }
-        if(actual!=null)iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
         top.addView(iconFrame,new LinearLayout.LayoutParams(dp(55),dp(55)));
         View spacer=new View(this); top.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
         TextView sparkle=text("✦",13,accent,true); top.addView(sparkle);
