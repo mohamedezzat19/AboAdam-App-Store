@@ -2,15 +2,14 @@ package com.aboadam.appstore;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -47,12 +46,12 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(bg);
         TextView brand = text("ABOADAM", 13, red, true); brand.setLetterSpacing(.18f);
         TextView title = text("App Store", 30, white, true);
-        TextView subtitle = text("كل تطبيقاتك في مكان واحد", 14, muted, false);
+        TextView subtitle = text("كل تطبيقاتك ومستودعاتك في مكان واحد", 14, muted, false);
         LinearLayout header = new LinearLayout(this); header.setOrientation(1); header.setPadding(dp(22), dp(24), dp(22), dp(18));
         header.addView(brand); header.addView(title); header.addView(subtitle);
         root.addView(header);
         LinearLayout summary = new LinearLayout(this); summary.setPadding(dp(22), 0, dp(22), dp(14));
-        TextView count = text(apps.length() + " تطبيقات في مكتبتك", 13, muted, false); summary.addView(count);
+        summary.addView(text(apps.length() + " مشروع وتطبيق في مكتبتك", 13, muted, false));
         root.addView(summary);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(false);
         list = new LinearLayout(this); list.setOrientation(1); list.setPadding(dp(16), 0, dp(16), dp(24));
@@ -67,7 +66,9 @@ public class MainActivity extends Activity {
             JSONObject app = apps.optJSONObject(i); if (app == null) continue;
             String name = app.optString("name", "AboAdam App");
             String pkg = app.optString("packageName", "");
+            String repo = app.optString("repository", "");
             boolean verified = app.optBoolean("packageVerified", false) && !pkg.isEmpty() && !"null".equals(pkg);
+            boolean repositoryOnly = "repository".equals(app.optString("kind", ""));
             PackageInfo info = verified ? packageInfo(pkg) : null;
             boolean installed = info != null;
             LinearLayout card = new LinearLayout(this); card.setGravity(Gravity.CENTER_VERTICAL); card.setOrientation(LinearLayout.HORIZONTAL);
@@ -78,13 +79,20 @@ public class MainActivity extends Activity {
             LinearLayout infoCol = new LinearLayout(this); infoCol.setOrientation(1); infoCol.setPadding(dp(12), 0, dp(8), 0);
             card.addView(infoCol, new LinearLayout.LayoutParams(0, -2, 1));
             infoCol.addView(text(name, 16, white, true));
-            String status = installed ? "مثبّت • الإصدار " + info.versionName : (verified ? "غير مثبّت" : "جارٍ التحقق من بيانات التطبيق");
+            String status = installed ? "مثبّت • الإصدار " + info.versionName
+                    : (verified ? "تطبيق Android • غير مثبّت" : "مستودع مشروع • عرض على GitHub");
             infoCol.addView(text(status, 12, muted, false));
-            TextView action = text(installed ? "فتح" : (verified ? "تثبيت" : "قريبًا"), 13, white, true);
-            action.setGravity(Gravity.CENTER); action.setPadding(dp(13), dp(9), dp(13), dp(9)); action.setBackground(round(installed ? Color.rgb(55,61,73) : red, 10));
+            TextView action = text(installed ? "فتح" : (verified ? "تثبيت" : "GitHub"), 13, white, true);
+            action.setGravity(Gravity.CENTER); action.setPadding(dp(13), dp(9), dp(13), dp(9));
+            action.setBackground(round(installed ? Color.rgb(55,61,73) : red, 10));
             card.addView(action);
             if (installed) card.setOnClickListener(v -> launch(pkg));
             else if (verified) action.setOnClickListener(v -> installNotYetAvailable());
+            else {
+                String url = "https://github.com/mohamedezzat19/" + repo;
+                card.setOnClickListener(v -> openRepository(url));
+                action.setOnClickListener(v -> openRepository(url));
+            }
         }
     }
 
@@ -95,6 +103,10 @@ public class MainActivity extends Activity {
     private void launch(String pkg) {
         Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
         if (intent != null) startActivity(intent);
+    }
+    private void openRepository(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (Exception ignored) {}
     }
     private void installNotYetAvailable() {
         android.widget.Toast.makeText(this, "ملف التثبيت سيُتاح بعد ربط إصدارات التطبيق والتحقق من توقيعها.", android.widget.Toast.LENGTH_LONG).show();
