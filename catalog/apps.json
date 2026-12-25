@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "product": "AboAdam App Store",
+  "apps": [
+    {
+      "id": "aboadam-share",
+      "name": "AboAdam Share",
+      "repository": "mohamedezzat19/AboAdam-share",
+      "packageName": "com.aboezzat.share",
+      "packageVerified": true,
+      "status": "catalogued",
+      "description": "File sharing and downloader"
+    },
+    {
+      "id": "aboadam-cast",
+      "name": "AboAdam Cast",
+      "repository": "mohamedezzat19/AboEzzat-Cast",
+      "packageName": null,
+      "packageVerified": false,
+      "status": "needs-package-verification"
+    },
+    {
+      "id": "aboadam-receiver",
+      "name": "AboAdam Receiver",
+      "repository": "mohamedezzat19/AboEzzat-Receiver",
+      "packageName": null,
+      "packageVerified": false,
+      "status": "needs-package-verification"
+    },
+    {
+      "id": "aboadam-vpn",
+      "name": "AboAdam VPN",
+      "repository": "mohamedezzat19/AboEzzat-VPN",
+      "packageName": null,
+      "packageVerified": false,
+      "status": "needs-package-verification"
+    },
+    {
+      "id": "aboadam-router",
+      "name": "AboAdam Router",
+      "repository": "mohamedezzat19/AboAdam-Router",
+      "packageName": null,
+      "packageVerified": false,
+      "status": "needs-package-verification"
+    }
+  ]
+}
