@@ -18,12 +18,12 @@
         "متصفح والتقاط روابط الفيديو والصوت",
         "الاتصال بـ AboAdam Receiver"
       ],
-      "repo": "AboAdam-share",
       "icon": "ic_store_share",
       "glyph": "⇄",
       "color": "#24C7A5",
       "secondary": "#087F91",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-share/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-share/releases",
+      "repository": "AboAdam-share"
     },
     {
       "id": "cast",
@@ -41,12 +41,12 @@
         "التحكم في التشغيل والصوت",
         "أدوات اتصال وأجهزة متعددة"
       ],
-      "repo": "AboEzzat-Cast",
       "icon": "ic_store_cast",
       "glyph": "▣",
       "color": "#9B7BFF",
       "secondary": "#5743B5",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Cast/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Cast/releases",
+      "repository": "AboEzzat-Cast"
     },
     {
       "id": "receiver",
@@ -64,12 +64,12 @@
         "التحكم في التشغيل ومستوى الصوت",
         "اكتشاف الأجهزة على الشبكة المحلية"
       ],
-      "repo": "AboEzzat-Receiver",
       "icon": "ic_store_receiver",
       "glyph": "▶",
       "color": "#FF718B",
       "secondary": "#A93262",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Receiver/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Receiver/releases",
+      "repository": "AboEzzat-Receiver"
     },
     {
       "id": "vpn",
@@ -87,12 +87,12 @@
         "قواعد توجيه الشبكة",
         "دعم بروتوكولات متعددة"
       ],
-      "repo": "AboEzzat-VPN",
       "icon": "ic_store_vpn",
       "glyph": "⬡",
       "color": "#49B8FF",
       "secondary": "#2463B5",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-VPN/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-VPN/releases",
+      "repository": "AboEzzat-VPN"
     },
     {
       "id": "router",
@@ -109,12 +109,12 @@
         "فحص صفحات الإدارة المتاحة",
         "التعرف الإرشادي على الشركة المصنّعة"
       ],
-      "repo": "AboAdam-Router",
       "icon": "ic_store_router",
       "glyph": "⌁",
       "color": "#FFB454",
       "secondary": "#B66A2A",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-Router/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-Router/releases",
+      "repository": "AboAdam-Router"
     },
     {
       "id": "player",
@@ -132,12 +132,12 @@
         "دعم Android TV وريموت التحكم",
         "تشغيل في الخلفية عبر خدمة الوسائط"
       ],
-      "repo": "AboEzzat-Player",
       "icon": "ic_store_player",
       "glyph": "♫",
       "color": "#D58BFF",
       "secondary": "#7847B4",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Player/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Player/releases",
+      "repository": "AboEzzat-Player"
     },
     {
       "id": "proxy-router",
@@ -154,12 +154,12 @@
         "فتح إعدادات نقطة الاتصال",
         "نموذج أولي؛ لا يحوّل حركة Hotspot تلقائياً إلى SOCKS5"
       ],
-      "repo": "AboEzzat-Proxy-Router",
       "icon": "ic_store_proxyrouter",
       "glyph": "⌘",
       "color": "#57D6CE",
       "secondary": "#247E86",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Proxy-Router/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Proxy-Router/releases",
+      "repository": "AboEzzat-Proxy-Router"
     },
     {
       "id": "multi-audio",
@@ -176,12 +176,12 @@
         "واجهة موازن صوت تجريبية",
         "إخراج الصوت المتعدد يعتمد على دعم الجهاز والنظام"
       ],
-      "repo": "AboEzzat-Multi-Audio",
       "icon": "ic_store_multiaudio",
       "glyph": "≋",
       "color": "#F58DB8",
       "secondary": "#A63D78",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Multi-Audio/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-Multi-Audio/releases",
+      "repository": "AboEzzat-Multi-Audio"
     },
     {
       "id": "autotap",
@@ -199,12 +199,12 @@
         "اختيار عدد النقرات والفواصل",
         "يتطلب تفعيل Accessibility يدوياً"
       ],
-      "repo": "AboAdam-AutoTap",
       "icon": "ic_store_autotap",
       "glyph": "✣",
       "color": "#A7D96C",
       "secondary": "#4E8A48",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-AutoTap/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-AutoTap/releases",
+      "repository": "AboAdam-AutoTap"
     },
     {
       "id": "app-store",
@@ -222,12 +222,12 @@
         "عرض معلومات الإصدار والمشروع",
         "خطة التحديث الآمن والتحقق من التوقيع"
       ],
-      "repo": "AboAdam-App-Store",
       "icon": "ic_store_appstore",
       "glyph": "✦",
       "color": "#F5CD68",
       "secondary": "#A77B30",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-App-Store/releases"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-App-Store/releases",
+      "repository": "AboAdam-App-Store"
     }
   ]
 }
