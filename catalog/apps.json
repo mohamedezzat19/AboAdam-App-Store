@@ -15,17 +15,18 @@
       "id": "aboadam-cast",
       "name": "AboAdam Cast",
       "repository": "mohamedezzat19/AboEzzat-Cast",
-      "packageName": null,
-      "packageVerified": false,
-      "status": "needs-package-verification"
+      "packageName": "com.aboezzat.share.legacy",
+      "packageVerified": true,
+      "status": "catalogued",
+      "packageNote": "Confirmed from app/build.gradle applicationId; verify product identity before first store release."
     },
     {
       "id": "aboadam-receiver",
       "name": "AboAdam Receiver",
       "repository": "mohamedezzat19/AboEzzat-Receiver",
-      "packageName": null,
-      "packageVerified": false,
-      "status": "needs-package-verification"
+      "packageName": "com.aboezzat.receiver",
+      "packageVerified": true,
+      "status": "catalogued"
     },
     {
       "id": "aboadam-vpn",
@@ -39,9 +40,9 @@
       "id": "aboadam-router",
       "name": "AboAdam Router",
       "repository": "mohamedezzat19/AboAdam-Router",
-      "packageName": null,
-      "packageVerified": false,
-      "status": "needs-package-verification"
+      "packageName": "com.aboadam.router",
+      "packageVerified": true,
+      "status": "catalogued"
     }
   ]
 }
