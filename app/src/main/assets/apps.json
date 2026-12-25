@@ -1,9 +1,34 @@
 {
   "apps": [
-    {"id":"share","name":"AboAdam Share","packageName":"com.aboezzat.share","packageVerified":true},
-    {"id":"cast","name":"AboAdam Cast","packageName":"com.aboezzat.share.legacy","packageVerified":true},
-    {"id":"receiver","name":"AboAdam Receiver","packageName":"com.aboezzat.receiver","packageVerified":true},
-    {"id":"vpn","name":"AboAdam VPN","packageName":"","packageVerified":false},
-    {"id":"router","name":"AboAdam Router","packageName":"com.aboadam.router","packageVerified":true}
+    {
+      "id": "share",
+      "name": "AboAdam Share",
+      "packageName": "com.aboezzat.share",
+      "packageVerified": true
+    },
+    {
+      "id": "cast",
+      "name": "AboAdam Cast",
+      "packageName": "com.aboezzat.share.legacy",
+      "packageVerified": true
+    },
+    {
+      "id": "receiver",
+      "name": "AboAdam Receiver",
+      "packageName": "com.aboezzat.receiver",
+      "packageVerified": true
+    },
+    {
+      "id": "vpn",
+      "name": "AboAdam VPN",
+      "packageName": "com.aboezzat.proxy",
+      "packageVerified": true
+    },
+    {
+      "id": "router",
+      "name": "AboAdam Router",
+      "packageName": "com.aboadam.router",
+      "packageVerified": true
+    }
   ]
 }
