@@ -369,7 +369,7 @@ public class MainActivity extends Activity {
         TextView state=text(installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت",10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
         TextView summary=text(app.optString("description"),11,Color.rgb(190,202,226),false);summary.setMaxLines(2);
         summary.setEllipsize(android.text.TextUtils.TruncateAt.END);summary.setPadding(0,dp(10),0,dp(9));card.addView(summary);
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);card.addView(actions,new LinearLayout.LayoutParams(-1,dp(46)));
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);card.addView(actions,new LinearLayout.LayoutParams(-1,dp(46)));
         TextView primary=text(installed?"فتح":"تثبيت",13,Color.WHITE,true);primary.setGravity(Gravity.CENTER);primary.setBackground(round(accent,12));
         TextView uninstall=text("إلغاء التثبيت",12,Color.WHITE,true);uninstall.setGravity(Gravity.CENTER);uninstall.setBackground(round(Color.rgb(150,55,68),12));
         LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-1,1);left.setMargins(0,0,dp(6),0);
@@ -383,7 +383,7 @@ public class MainActivity extends Activity {
                 primary.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),12));
                 state.setText("مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName)+(hasUpdate?" • تحديث متاح":" • أحدث إصدار"));
             }
-            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");primary.setBackground(round(Color.rgb(69,105,177),12));state.setText("مثبّت • تعذّر التحقق من التحديث");}
+            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");primary.setBackground(round(Color.rgb(69,105,177),12));state.setText("مثبّت • تعذّر التحقق: "+message);}
         });
         installUninstallLongPress(uninstall,pkg,name);
         card.setOnClickListener(v->showDetails(app,installed,false));
@@ -427,7 +427,7 @@ public class MainActivity extends Activity {
         description.setPadding(dp(3),dp(15),dp(3),dp(14));body.addView(description);
         TextView detailsTitle=text("معلومات التطبيق",14,Color.rgb(37,49,76),true);detailsTitle.setPadding(0,dp(5),0,dp(7));body.addView(detailsTitle);
         addInfo(body,"الإصدار المثبّت",current==null?"غير مثبت":((current.versionName==null?"":current.versionName)+" • "+current.versionCode));
-        TextView available=text("الإصدار المتاح: جارٍ التحقق…",12,Color.rgb(75,87,112),false);available.setPadding(0,dp(7),0,dp(7));body.addView(available);
+        TextView available=text("الإصدار المتاح: جارٍ التحقق…",12,Color.rgb(75,87,112),false);available.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);available.setGravity(Gravity.START);available.setPadding(0,dp(7),0,dp(7));body.addView(available);
         addInfo(body,"إصدار أندرويد الأدنى",app.optString("minAndroid","غير محدد"));
         addInfo(body,"معرّف التطبيق",pkg);addInfo(body,"المستودع",app.optString("repository",""));
         TextView featuresTitle=text("مميزات التطبيق",14,Color.rgb(37,49,76),true);featuresTitle.setPadding(0,dp(15),0,dp(6));body.addView(featuresTitle);
@@ -442,7 +442,7 @@ public class MainActivity extends Activity {
         links.addView(releases,link1);links.addView(repositoryLink,link2);
         releases.setOnClickListener(v->openUrl(app.optString("releaseUrl","")));
         repositoryLink.setOnClickListener(v->openUrl("https://github.com/mohamedezzat19/"+app.optString("repository","")));body.addView(links);
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setPadding(0,dp(8),0,0);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);actions.setPadding(0,dp(8),0,0);
         TextView primary=text(installed?"فتح":"تثبيت",14,Color.WHITE,true);primary.setGravity(Gravity.CENTER);primary.setBackground(round(accent,13));
         TextView uninstall=text("إلغاء التثبيت",13,Color.WHITE,true);uninstall.setGravity(Gravity.CENTER);uninstall.setBackground(round(Color.rgb(150,55,68),13));
         LinearLayout.LayoutParams primaryLp=new LinearLayout.LayoutParams(0,dp(48),1);primaryLp.setMargins(0,0,dp(6),0);
@@ -457,7 +457,7 @@ public class MainActivity extends Activity {
                 primary.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
                 available.setText("الإصدار المتاح: "+version+(size>0?" • "+String.format(Locale.US,"%.1f MB",size/1048576d):""));
             }
-            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");available.setText("تعذّر التحقق من الإصدار المتاح حاليًا.");}
+            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");available.setText("تعذّر التحقق من الإصدار: "+message);}
         });else available.setText("الإصدار المتاح: سيتم التحقق عند اختيار التثبيت.");
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setClipToPadding(false);scroll.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("تفاصيل التطبيق").setView(scroll).setNegativeButton("إغلاق",null).create();
@@ -467,7 +467,7 @@ public class MainActivity extends Activity {
     private void addInfo(LinearLayout parent,String label,String value){
         LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
         TextView l=text(label,11,Color.rgb(112,123,148),false);
-        TextView v=text(value,11,Color.rgb(45,55,79),true); v.setGravity(Gravity.END);
+        TextView v=text(value,11,Color.rgb(45,55,79),true); v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR); v.setGravity(Gravity.START);
         row.addView(l,new LinearLayout.LayoutParams(dp(116),-2));
         row.addView(v,new LinearLayout.LayoutParams(0,-2,1));
         row.setPadding(0,dp(5),0,dp(5)); parent.addView(row);
