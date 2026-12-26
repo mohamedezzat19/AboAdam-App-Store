@@ -196,14 +196,11 @@ public class MainActivity extends Activity {
             TextView empty=text("مفيش تطبيقات مطابقة للبحث.",13,muted,false);
             empty.setGravity(Gravity.CENTER); empty.setPadding(0,dp(30),0,dp(30)); grid.addView(empty); return;
         }
-        for(int i=0;i<visible.size();i+=2){
-            LinearLayout row=new LinearLayout(this); row.setOrientation(0); row.setGravity(Gravity.TOP);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2); rp.bottomMargin=dp(11); grid.addView(row,rp);
-            addAppCard(row,visible.get(i));
-            if(i+1<visible.size())addAppCard(row,visible.get(i+1));
-            else row.addView(new View(this),new LinearLayout.LayoutParams(0,dp(1),1));
-        }
-    }
+        for(int i=0;i<visible.size();i++){
+            LinearLayout itemRow=new LinearLayout(this);itemRow.setOrientation(1);
+            grid.addView(itemRow,new LinearLayout.LayoutParams(-1,-2));
+            addAppCard(itemRow,visible.get(i));
+        }    }
 
     private void addAppCard(LinearLayout row,JSONObject app){
         String name=app.optString("name","AboAdam App");
