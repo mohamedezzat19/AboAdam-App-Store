@@ -49,10 +49,10 @@ final class ReleaseInstaller {
                     }
                     String tag = release.optString("tag_name", "إصدار جديد");
                     report.append(hasApk ? "✓  " : "—  ").append(name).append("  •  ")
-                            .append(hasApk ? tag + " (APK متاح)" : "لا يوجد APK مرفق").append("\\n");
+                            .append(hasApk ? tag + " (APK متاح)" : "لا يوجد APK مرفق").append("\n");
                     if (hasApk) available.add(app);
                 } catch (Exception e) {
-                    report.append("!  ").append(name).append("  •  تعذر الفحص").append("\\n");
+                    report.append("!  ").append(name).append("  •  تعذر الفحص").append("\n");
                 }
             }
             MAIN.post(() -> {
