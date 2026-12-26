@@ -23,8 +23,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class MainActivity extends Activity {
     private final int white=Color.rgb(246,248,255), muted=Color.rgb(166,181,211);
@@ -33,11 +36,13 @@ public class MainActivity extends Activity {
     private EditText search;
     private String selectedGroup="all";
     private TextView[] filterViews;
+    private android.content.SharedPreferences storePrefs;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(7,13,34));
         getWindow().setNavigationBarColor(Color.rgb(7,13,34));
+        storePrefs=getSharedPreferences("store_ui",MODE_PRIVATE);
         loadCatalog();
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},81);
@@ -146,10 +151,10 @@ public class MainActivity extends Activity {
         section.addView(sectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         section.addView(text("مختارة من مشاريعك",10,Color.rgb(255,207,135),true));
         content.addView(section);
-        TextView sub=text("اضغط على أي بطاقة لمعرفة المواصفات والمميزات.",11,muted,false);
+        TextView sub=text("اضغط لعرض التفاصيل • اضغط مطولاً واسحب لترتيب التطبيقات.",11,muted,false);
         sub.setPadding(0,dp(5),0,dp(13)); content.addView(sub);
 
-        grid=new LinearLayout(this); grid.setOrientation(1); content.addView(grid);
+        grid=new LinearLayout(this); grid.setOrientation(1); grid.setOnDragListener(this::handleAppDrag); content.addView(grid);
         renderApps();
         TextView footer=text("CRAFTED FOR YOUR DIGITAL WORLD  ✦",9,Color.argb(175,190,204,233),true);
         footer.setGravity(Gravity.CENTER); footer.setPadding(0,dp(25),0,dp(5)); content.addView(footer);
@@ -158,19 +163,22 @@ public class MainActivity extends Activity {
     private void showSettings(){
         String version="غير معروف";
         try{PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);version=p.versionName+" ("+p.versionCode+")";}catch(Exception ignored){}
-        String info="AboAdam App Store\nالإصدار: "+version+
-            "\n\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه."+
-            "\n\nالسماح بالتثبيت من هذا المصدر: "+(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls()?"مسموح":"غير مسموح");
+        String[] options={"إدارة التطبيقات المخفية","إعدادات الإشعارات","السماح بتثبيت التطبيقات","معلومات المتجر"};
         new AlertDialog.Builder(this).setTitle("إعدادات المتجر")
-            .setMessage(info)
-            .setPositiveButton("إعدادات الإشعارات",(d,w)->{
-                Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-                i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);
-            })
-            .setNeutralButton("السماح بالتثبيت",(d,w)->{
-                if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
-            })
-            .setNegativeButton("إغلاق",null).show();
+            .setItems(options,(d,w)->{
+                if(w==0)showHiddenApps();
+                else if(w==1){
+                    Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);
+                }else if(w==2){
+                    if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+                    else Toast.makeText(this,"التثبيت من هذا المصدر مدعوم تلقائيًا على هذا الإصدار.",Toast.LENGTH_SHORT).show();
+                }else{
+                    String info="AboAdam App Store\\nالإصدار: "+version+
+                        "\\n\\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه.";
+                    new AlertDialog.Builder(this).setTitle("عن المتجر").setMessage(info).setPositiveButton("إغلاق",null).show();
+                }
+            }).setNegativeButton("إغلاق",null).show();
     }
 
     private void updateFilters(){
@@ -198,11 +206,71 @@ public class MainActivity extends Activity {
             TextView empty=text("مفيش تطبيقات مطابقة للبحث.",13,muted,false);
             empty.setGravity(Gravity.CENTER); empty.setPadding(0,dp(30),0,dp(30)); grid.addView(empty); return;
         }
+        String order=storePrefs.getString("app_order","");
+        if(!order.isEmpty()){
+            String[] ids=order.split(",");
+            Collections.sort(visible,(a,b)->Integer.compare(orderIndex(ids,a.optString("id")),orderIndex(ids,b.optString("id"))));
+        }
+        Set<String> hidden=storePrefs.getStringSet("hidden_apps",new HashSet<>());
         for(int i=0;i<visible.size();i++){
+            JSONObject app=visible.get(i);
+            if(hidden.contains(app.optString("id")))continue;
             LinearLayout itemRow=new LinearLayout(this);itemRow.setOrientation(1);
+            itemRow.setTag(app.optString("id"));
             grid.addView(itemRow,new LinearLayout.LayoutParams(-1,-2));
-            addAppCard(itemRow,visible.get(i));
-        }    }
+            addAppCard(itemRow,app);
+        }
+        if(grid.getChildCount()==0){
+            TextView empty=text("كل التطبيقات مخفية في هذا القسم. يمكنك إظهارها من الإعدادات.",13,muted,false);
+            empty.setGravity(Gravity.CENTER);empty.setPadding(0,dp(30),0,dp(30));grid.addView(empty);
+        }
+    }
+
+    private int orderIndex(String[] ids,String id){
+        for(int i=0;i<ids.length;i++)if(ids[i].equals(id))return i;
+        return ids.length+apps.length();
+    }
+
+    private boolean handleAppDrag(View target,android.view.DragEvent event){
+        if(event.getAction()==android.view.DragEvent.ACTION_DROP){
+            String source=event.getClipData()==null?"":event.getClipData().getItemAt(0).getText().toString();
+            String destination="";
+            if(target==grid){
+                float y=event.getY();
+                for(int i=0;i<grid.getChildCount();i++){
+                    View child=grid.getChildAt(i);
+                    if(y>=child.getTop()&&y<=child.getBottom()&&child.getTag() instanceof String){
+                        destination=(String)child.getTag();break;
+                    }
+                }
+            }
+            if(!source.isEmpty()&&!destination.isEmpty()&&!source.equals(destination)){
+                ArrayList<String> ids=new ArrayList<>();
+                for(int i=0;i<apps.length();i++){JSONObject a=apps.optJSONObject(i);if(a!=null)ids.add(a.optString("id"));}
+                ids.remove(source);
+                int at=ids.indexOf(destination);if(at<0)ids.add(source);else ids.add(at,source);
+                storePrefs.edit().putString("app_order",android.text.TextUtils.join(",",ids)).apply();
+                renderApps();
+            }
+        }
+        return true;
+    }
+
+    private void showHiddenApps(){
+        Set<String> hidden=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
+        if(hidden.isEmpty()){
+            new AlertDialog.Builder(this).setTitle("التطبيقات المخفية").setMessage("لا توجد تطبيقات مخفية حاليًا.")
+                .setPositiveButton("حسنًا",null).show();return;
+        }
+        ArrayList<JSONObject> hiddenApps=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
+        for(int i=0;i<apps.length();i++){JSONObject a=apps.optJSONObject(i);if(a!=null&&hidden.contains(a.optString("id"))){hiddenApps.add(a);labels.add(a.optString("name"));}}
+        new AlertDialog.Builder(this).setTitle("إظهار تطبيق من المتجر")
+            .setItems(labels.toArray(new String[0]),(d,w)->{
+                hidden.remove(hiddenApps.get(w).optString("id"));
+                storePrefs.edit().putStringSet("hidden_apps",hidden).apply();renderApps();
+                Toast.makeText(this,"تم إظهار التطبيق في المتجر.",Toast.LENGTH_SHORT).show();
+            }).setNegativeButton("إغلاق",null).show();
+    }
 
     private void addAppCard(LinearLayout row,JSONObject app){
         String name=app.optString("name","AboAdam App");
@@ -243,6 +311,12 @@ public class MainActivity extends Activity {
         card.addView(action);
         View.OnClickListener click=v->showDetails(app,installed,update);
         card.setOnClickListener(click);action.setOnClickListener(click);
+        card.setOnLongClickListener(v->{
+            android.content.ClipData data=android.content.ClipData.newPlainText("app-id",app.optString("id"));
+            if(Build.VERSION.SDK_INT>=24)v.startDragAndDrop(data,new View.DragShadowBuilder(v),null,0);
+            else v.startDrag(data,new View.DragShadowBuilder(v),null,0);
+            return true;
+        });
     }
 
     private void showDetails(JSONObject app,boolean installed,boolean ignoredUpdate){
@@ -281,6 +355,16 @@ public class MainActivity extends Activity {
             TextView line=text("✦  "+items.optString(i),12,Color.rgb(77,87,110),false);
             line.setPadding(0,dp(3),0,dp(3)); body.addView(line);
         }
+        final AlertDialog[] detailsDialog={null};
+        TextView hide=text("إخفاء التطبيق من المتجر",12,Color.rgb(103,91,180),true);
+        hide.setPadding(0,dp(16),0,dp(8));body.addView(hide);
+        hide.setOnClickListener(v->{
+            Set<String> hidden=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
+            hidden.add(app.optString("id"));storePrefs.edit().putStringSet("hidden_apps",hidden).apply();
+            if(detailsDialog[0]!=null)detailsDialog[0].dismiss();
+            renderApps();
+            Toast.makeText(this,"تم إخفاء التطبيق من المتجر فقط.",Toast.LENGTH_SHORT).show();
+        });
         if(current!=null){
             TextView uninstall=text("إلغاء تثبيت التطبيق",12,Color.rgb(190,65,75),true);
             uninstall.setPadding(0,dp(18),0,dp(8));body.addView(uninstall);
@@ -296,6 +380,7 @@ public class MainActivity extends Activity {
         ScrollView sc=new ScrollView(this); sc.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
             .setNegativeButton("إغلاق",null).setPositiveButton(installed?"جارٍ فحص الإصدار…":"تثبيت",null).create();
+        detailsDialog[0]=dialog;
         detailsDialog[0]=dialog;
         final boolean[] updateAvailable={false};
         final boolean[] checked={false};
