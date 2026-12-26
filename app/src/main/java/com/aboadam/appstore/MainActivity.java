@@ -288,13 +288,11 @@ public class MainActivity extends Activity {
                     if(installed)launch(app.optString("packageName"));
                     else openUrl("https://github.com/mohamedezzat19/"+app.optString("repository"));
                 })
-                .setPositiveButton(installed?"فحص التحديث وتثبيته":"الإصدارات والتثبيت",(d,w)->{
-                    if(installed)ReleaseInstaller.checkAndInstall(this,app);
-                    else openUrl(app.optString("releaseUrl"));
-                }).create();
+                .setPositiveButton(installed?"تحديث":"تثبيت",(d,w)->ReleaseInstaller.checkAndInstall(this,app)).create();
         dialog.setOnShowListener(d->{
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accent);
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(accent);
+            if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
         });
         dialog.show();
     }
