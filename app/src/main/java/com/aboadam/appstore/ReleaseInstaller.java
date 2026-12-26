@@ -37,7 +37,7 @@ final class ReleaseInstaller {
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK في الإصدار المنشور.");
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
-                String available=release.optString("name",release.optString("tag_name","إصدار متاح"));
+                String available=displayReleaseVersion(release);
                 boolean update=installed==null || isNewerRelease(release,installed);
                 MAIN.post(()->{if(!activity.isFinishing())callback.onResult(update,available,asset.optLong("size",0));});
             }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->{if(!activity.isFinishing())callback.onError(msg);});}
@@ -45,22 +45,21 @@ final class ReleaseInstaller {
     }
 
     static boolean isNewerRelease(JSONObject release,PackageInfo installed){
-        String tag=release.optString("tag_name","");
-        String body=release.optString("body","");
         long publishedCode=releaseVersionCode(release);
         if(publishedCode>=0)return publishedCode>installed.versionCode;
         String current=installed.versionName==null?"":installed.versionName;
-        int[] a=versionParts(tag);
-        if(a==null)a=versionParts(release.optString("name",""));
-        if(a==null)a=versionParts(body);
-        int[] b=versionParts(current);
-        if(a==null||b==null)return false;
-        for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y;}
-        return false;
+        int[] remote=versionParts(release.optString("name",""));
+        if(remote==null)remote=versionParts(release.optString("tag_name",""));
+        if(remote==null)remote=versionParts(release.optString("body",""));
+        int[] local=versionParts(current);
+        return remote!=null&&local!=null&&compareVersions(remote,local)>0;
     }
     private static long releaseVersionCode(JSONObject release){
         String body=release.optString("body","");
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
+        if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
+        String tag=release.optString("tag_name","");
+        m=java.util.regex.Pattern.compile("(?i)(?:^|[-_])(?:cast|receiver)?[-_]?build[-_](\\d+)$").matcher(tag);
         if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
         return -1;
     }
@@ -155,10 +154,16 @@ final class ReleaseInstaller {
         }catch(Exception e){toast(activity,"تعذر بدء التنزيل: "+e.getMessage());}
     }
 
+    static String displayReleaseVersion(JSONObject release){
+        String label=release.optString("name",release.optString("tag_name","إصدار متاح"));
+        long code=releaseVersionCode(release);
+        return code>=0?label+" • versionCode "+code:label;
+    }
+
     static JSONObject getLatestReleaseWithApk(String repository)throws Exception{
         ReleaseCache cached=RELEASE_CACHE.get(repository);
         if(cached!=null&&System.currentTimeMillis()-cached.time<RELEASE_CACHE_MS)return cached.release;
-        String endpoint="https://api.github.com/repos/mohamedezzat19/"+repository+"/releases?per_page=10";
+        String endpoint="https://api.github.com/repos/mohamedezzat19/"+repository+"/releases?per_page=30";
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
         c.setConnectTimeout(12000);c.setReadTimeout(15000);
         c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","AboAdam-App-Store");
@@ -169,7 +174,10 @@ final class ReleaseInstaller {
             if(stream!=null)try(InputStream in=stream){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("استجابة GitHub كبيرة جدًا.");out.write(b,0,n);}}
             if(status<200||status>=300){
                 String detail=out.toString("UTF-8");
-                if(status==403||status==429)throw new IOException("GitHub حدّ عدد مرات الفحص مؤقتًا. جرّب بعد دقائق.");
+                if(status==403||status==429){
+                    if(detail.toLowerCase(Locale.ROOT).contains("rate limit"))throw new IOException("وصلنا إلى حد طلبات GitHub المؤقت. أعد المحاولة بعد انتهاء المهلة.");
+                    throw new IOException("رفض GitHub طلب الفحص (HTTP "+status+"). "+detail);
+                }
                 if(status==404)throw new IOException("لا يوجد مستودع أو إصدار منشور لهذا التطبيق.");
                 throw new IOException("فشل الاتصال بـ GitHub (HTTP "+status+").");
             }
@@ -177,7 +185,7 @@ final class ReleaseInstaller {
             JSONObject best=null;long bestCode=-1;int[] bestVersion=null;String bestDate="";
             for(int i=0;i<releases.length();i++){
                 JSONObject candidate=releases.optJSONObject(i);
-                if(candidate==null||findApk(candidate)==null)continue;
+                if(candidate==null||candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false)||findApk(candidate)==null)continue;
                 long code=releaseVersionCode(candidate);
                 int[] version=versionParts(candidate.optString("tag_name",""));
                 if(version==null)version=versionParts(candidate.optString("name",""));
