@@ -228,11 +228,11 @@ public class MainActivity extends Activity {
                 update?Color.rgb(255,194,105):(installed?Color.rgb(105,226,190):Color.rgb(178,191,224)),true);
         state.setPadding(0,dp(5),0,0); card.addView(state);
 
-        TextView action=text(installed?(update?"التفاصيل والتحديث":"فتح التطبيق"):"عرض التفاصيل",11,white,true);
+        TextView action=text(installed?"التفاصيل والتحديث":"عرض التفاصيل",11,white,true);
         action.setGravity(Gravity.CENTER); action.setPadding(dp(6),dp(10),dp(6),dp(10));
         action.setBackground(round((accent & 0x00FFFFFF) | (75 << 24),12));
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2); ap.topMargin=dp(11); card.addView(action,ap);
-        View.OnClickListener click=v->{if(installed&&!update)launch(pkg);else showDetails(app,installed,update);};
+        View.OnClickListener click=v->showDetails(app,installed,update);
         card.setOnClickListener(click); action.setOnClickListener(click);
     }
 
@@ -258,8 +258,8 @@ public class MainActivity extends Activity {
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
                 .setNegativeButton("إغلاق",null)
                 .setNeutralButton("صفحة المشروع", (d,w)->openUrl("https://github.com/mohamedezzat19/"+app.optString("repository")))
-                .setPositiveButton(installed&&!update?"فتح التطبيق":(update?"عرض التحديث":"الإصدارات"),(d,w)->{
-                    if(installed&&!update)launch(app.optString("packageName"));
+                .setPositiveButton(installed?"فحص التحديث وتثبيته":"الإصدارات والتثبيت",(d,w)->{
+                    if(installed)ReleaseInstaller.checkAndInstall(this,app);
                     else openUrl(app.optString("releaseUrl"));
                 }).create();
         dialog.setOnShowListener(d->{
