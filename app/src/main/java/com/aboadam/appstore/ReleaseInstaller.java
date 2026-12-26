@@ -44,7 +44,7 @@ final class ReleaseInstaller {
     private static boolean isNewerRelease(JSONObject release,PackageInfo installed){
         String tag=release.optString("tag_name","");
         String body=release.optString("body","");
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\\\s*[:=]\\\\s*(\\\\d+)").matcher(body);
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
         if(m.find())try{return Long.parseLong(m.group(1))>installed.versionCode;}catch(Exception ignored){}
         String current=installed.versionName==null?"":installed.versionName;
         int[] a=versionParts(tag),b=versionParts(current);
@@ -54,7 +54,7 @@ final class ReleaseInstaller {
     }
     private static int[] versionParts(String value){
         if(value==null)return null;
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\\\d+)(?:\\\\.(\\\\d+))?(?:\\\\.(\\\\d+))?(?:\\\\.(\\\\d+))?").matcher(value);
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?").matcher(value);
         if(!m.find())return null;int[] out=new int[4];
         try{for(int i=0;i<4;i++)out[i]=m.group(i+1)==null?0:Integer.parseInt(m.group(i+1));return out;}catch(Exception e){return null;}
     }
