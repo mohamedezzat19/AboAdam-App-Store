@@ -47,8 +47,8 @@ final class ReleaseInstaller {
     static boolean isNewerRelease(JSONObject release,PackageInfo installed){
         String tag=release.optString("tag_name","");
         String body=release.optString("body","");
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
-        if(m.find())try{return Long.parseLong(m.group(1))>installed.versionCode;}catch(Exception ignored){}
+        long publishedCode=releaseVersionCode(release);
+        if(publishedCode>=0)return publishedCode>installed.versionCode;
         String current=installed.versionName==null?"":installed.versionName;
         int[] a=versionParts(tag);
         if(a==null)a=versionParts(release.optString("name",""));
@@ -57,6 +57,16 @@ final class ReleaseInstaller {
         if(a==null||b==null)return false;
         for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y;}
         return false;
+    }
+    private static long releaseVersionCode(JSONObject release){
+        String body=release.optString("body","");
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
+        if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
+        return -1;
+    }
+    private static int compareVersions(int[] a,int[] b){
+        for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y?1:-1;}
+        return 0;
     }
     private static int[] versionParts(String value){
         if(value==null)return null;
@@ -164,8 +174,26 @@ final class ReleaseInstaller {
                 throw new IOException("فشل الاتصال بـ GitHub (HTTP "+status+").");
             }
             JSONArray releases=new JSONArray(out.toString("UTF-8"));
-            for(int i=0;i<releases.length();i++){JSONObject release=releases.optJSONObject(i);if(release!=null&&findApk(release)!=null){RELEASE_CACHE.put(repository,new ReleaseCache(release));return release;}}
-            throw new IOException("لا يوجد إصدار يحتوي على ملف APK.");
+            JSONObject best=null;long bestCode=-1;int[] bestVersion=null;String bestDate="";
+            for(int i=0;i<releases.length();i++){
+                JSONObject candidate=releases.optJSONObject(i);
+                if(candidate==null||findApk(candidate)==null)continue;
+                long code=releaseVersionCode(candidate);
+                int[] version=versionParts(candidate.optString("tag_name",""));
+                if(version==null)version=versionParts(candidate.optString("name",""));
+                String date=candidate.optString("published_at","");
+                boolean choose=best==null;
+                if(!choose){
+                    if(code>=0&&bestCode>=0)choose=code>bestCode;
+                    else if(code>=0&&bestCode<0)choose=true;
+                    else if(code<0&&bestCode>=0)choose=false;
+                    else if(version!=null&&bestVersion!=null)choose=compareVersions(version,bestVersion)>0;
+                    else choose=date.compareTo(bestDate)>0;
+                }
+                if(choose){best=candidate;bestCode=code;bestVersion=version;bestDate=date;}
+            }
+            if(best==null)throw new IOException("لا يوجد إصدار يحتوي على APK متوافق مع معمارية هذا الجهاز.");
+            RELEASE_CACHE.put(repository,new ReleaseCache(best));return best;
         }finally{c.disconnect();}
     }
     static JSONObject findApk(JSONObject release){
