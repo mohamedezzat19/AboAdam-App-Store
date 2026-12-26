@@ -26,7 +26,7 @@ public final class DownloadActionActivity extends Activity {
             String path=i.getStringExtra("file");if(path!=null)new File(path).delete();
             androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);finish();return;
         }
-        if(ACTION_RETRY.equals(a)){Toast.makeText(this,"ارجع لصفحة التطبيق واضغط تنزيل مرة أخرى لاستكمال المحاولة.",Toast.LENGTH_LONG).show();finish();return;}
+        if(ACTION_RETRY.equals(a)){Intent retry=new Intent(this,DownloadService.class);retry.setAction(DownloadService.ACTION_RETRY);if(Build.VERSION.SDK_INT>=26)startForegroundService(retry);else startService(retry);finish();return;}
         filePath=i.getStringExtra("file");packageName=i.getStringExtra("package");appName=i.getStringExtra("name");
         signatureMismatch=i.getBooleanExtra("signature_mismatch",false);
         if(filePath==null){finish();return;}
