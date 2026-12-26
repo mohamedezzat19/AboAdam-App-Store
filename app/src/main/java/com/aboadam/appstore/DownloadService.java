@@ -93,7 +93,7 @@ public final class DownloadService extends Service {
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
             boolean same=true,installed=false;
             PackageInfo current=installedInfo(packageName);
-            if(current!=null){installed=true;same=sameSigner(current,archive);}
+            if(current!=null){installed=true;same=sameSigner(current,archive);if(same&&archive.versionCode<=current.versionCode)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");}
             Intent done=new Intent(this,DownloadActionActivity.class);
             done.setAction(DownloadActionActivity.ACTION_INSTALL);
             done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
