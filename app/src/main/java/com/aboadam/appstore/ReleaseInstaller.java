@@ -20,6 +20,45 @@ final class ReleaseInstaller {
     private static final android.os.Handler MAIN=new android.os.Handler(android.os.Looper.getMainLooper());
     private ReleaseInstaller(){}
 
+    interface StatusCallback {
+        void onResult(boolean hasUpdate,String availableVersion,long size);
+        void onError(String message);
+    }
+
+    static void checkAvailability(Activity activity,JSONObject app,StatusCallback callback){
+        String repo=app.optString("repository",""),pkg=app.optString("packageName","");
+        IO.execute(()->{
+            try{
+                if(repo.isEmpty()||pkg.isEmpty())throw new IOException("بيانات التطبيق غير مكتملة.");
+                JSONObject release=getLatestReleaseWithApk(repo);
+                JSONObject asset=findApk(release);
+                if(asset==null)throw new IOException("لا يوجد APK في الإصدار المنشور.");
+                PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
+                String available=release.optString("name",release.optString("tag_name","إصدار متاح"));
+                boolean update=installed==null || isNewerRelease(release,installed);
+                MAIN.post(()->{if(!activity.isFinishing())callback.onResult(update,available,asset.optLong("size",0));});
+            }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->{if(!activity.isFinishing())callback.onError(msg);});}
+        });
+    }
+
+    private static boolean isNewerRelease(JSONObject release,PackageInfo installed){
+        String tag=release.optString("tag_name","");
+        String body=release.optString("body","");
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\\\s*[:=]\\\\s*(\\\\d+)").matcher(body);
+        if(m.find())try{return Long.parseLong(m.group(1))>installed.versionCode;}catch(Exception ignored){}
+        String current=installed.versionName==null?"":installed.versionName;
+        int[] a=versionParts(tag),b=versionParts(current);
+        if(a==null||b==null)return false;
+        for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y;}
+        return false;
+    }
+    private static int[] versionParts(String value){
+        if(value==null)return null;
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\\\d+)(?:\\\\.(\\\\d+))?(?:\\\\.(\\\\d+))?(?:\\\\.(\\\\d+))?").matcher(value);
+        if(!m.find())return null;int[] out=new int[4];
+        try{for(int i=0;i<4;i++)out[i]=m.group(i+1)==null?0:Integer.parseInt(m.group(i+1));return out;}catch(Exception e){return null;}
+    }
+
     static void checkAll(Activity activity,JSONArray apps){
         toast(activity,"جاري فحص تحديثات التطبيقات...");
         IO.execute(()->{
