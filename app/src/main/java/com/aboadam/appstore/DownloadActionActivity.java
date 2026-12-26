@@ -39,7 +39,7 @@ public final class DownloadActionActivity extends Activity {
                     .setPositiveButton("متابعة الإزالة", (d,w)->uninstallOld()).setOnCancelListener(d->finish()).show();
         }else install();
     }
-    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;if(isInstalledVersion(packageName,expectedVersionCode)){androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);Toast.makeText(this,"تم تثبيت "+appName+" بنجاح.",Toast.LENGTH_LONG).show();}else{Toast.makeText(this,"لم يكتمل التثبيت. ملف APK ما زال محفوظًا في الإشعار لتجربة التثبيت مرة أخرى.",Toast.LENGTH_LONG).show();}finish();}}
+    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;if(isInstalledVersion(packageName,expectedVersionCode)){androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();Toast.makeText(this,"تم تثبيت "+appName+" بنجاح.",Toast.LENGTH_LONG).show();}else{Toast.makeText(this,"لم يكتمل التثبيت. ملف APK ما زال محفوظًا في الإشعار لتجربة التثبيت مرة أخرى.",Toast.LENGTH_LONG).show();}finish();}}
     private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);return version<0||p.versionCode>=version;}catch(Exception e){return false;}}
     private void uninstallOld(){
         try{Intent i=new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+packageName));startActivityForResult(i,44);}
