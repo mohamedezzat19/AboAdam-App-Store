@@ -175,8 +175,8 @@ public class MainActivity extends Activity {
                     if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
                     else Toast.makeText(this,"التثبيت من هذا المصدر مدعوم تلقائيًا على هذا الإصدار.",Toast.LENGTH_SHORT).show();
                 }else{
-                    String info="AboAdam App Store\\nالإصدار: "+storeVersion+
-                        "\\n\\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه.";
+                    String info="AboAdam App Store\nالإصدار: "+storeVersion+
+                        "\n\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه.";
                     new AlertDialog.Builder(this).setTitle("عن المتجر").setMessage(info).setPositiveButton("إغلاق",null).show();
                 }
             }).setNegativeButton("إغلاق",null).show();
