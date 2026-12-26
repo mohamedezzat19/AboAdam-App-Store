@@ -296,6 +296,7 @@ public class MainActivity extends Activity {
         ScrollView sc=new ScrollView(this); sc.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
             .setNegativeButton("إغلاق",null).setPositiveButton(installed?"جارٍ فحص الإصدار…":"تثبيت",null).create();
+        detailsDialog[0]=dialog;
         final boolean[] updateAvailable={false};
         final boolean[] checked={false};
         dialog.setOnShowListener(d->{
