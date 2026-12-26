@@ -87,7 +87,7 @@ final class ReleaseInstaller {
                     }else{
                         report.append("✓ ").append(app.optString("name")).append(" • محدث بالفعل (").append(tag).append(")\n");
                     }
-                }catch(Exception e){report.append("! ").append(app.optString("name")).append(" • تعذر الفحص\n");}
+                }catch(Exception e){report.append("! ").append(app.optString("name")).append(" • ").append(e.getMessage()==null?"تعذر الفحص":e.getMessage()).append("\n");}
             }
             MAIN.post(()->{
                 if(activity.isFinishing())return;
