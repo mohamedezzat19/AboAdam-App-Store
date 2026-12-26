@@ -17,6 +17,7 @@ import java.util.Locale;
 public final class DownloadService extends Service {
     static final String ACTION_START="com.aboadam.appstore.DOWNLOAD_START";
     static final String ACTION_CANCEL="com.aboadam.appstore.DOWNLOAD_CANCEL";
+    static final String ACTION_RETRY="com.aboadam.appstore.DOWNLOAD_RETRY";
     static final String CHANNEL="app_downloads";
     static final int NOTIFICATION_ID=7301;
     private volatile boolean cancelled=false;
@@ -33,11 +34,23 @@ public final class DownloadService extends Service {
         if(intent==null)return START_NOT_STICKY;
         String action=intent.getAction();
         if(ACTION_CANCEL.equals(action)){cancelled=true;if(worker!=null)worker.interrupt();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return START_NOT_STICKY;}
+        if(ACTION_RETRY.equals(action)){
+            android.content.SharedPreferences p=getSharedPreferences("download_state",MODE_PRIVATE);
+            url=p.getString("url",null);repository=p.getString("repository",null);packageName=p.getString("package",null);
+            appName=p.getString("name","تطبيق AboAdam");expectedSize=p.getLong("size",-1);digest=p.getString("digest","");
+            if(url==null||repository==null||packageName==null){stopSelf();return START_NOT_STICKY;}
+            File dir=new File(getExternalFilesDir(null),"apk");if(!dir.exists())dir.mkdirs();
+            apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
+            startForeground(NOTIFICATION_ID,buildNotification("استكمال تنزيل "+appName,0,true,false));
+            if(worker==null||!worker.isAlive()){cancelled=false;worker=new Thread(this::downloadAndVerify,"AboAdam-APK-Resume");worker.start();}
+            return START_NOT_STICKY;
+        }
         if(ACTION_START.equals(action)){
             url=intent.getStringExtra("url"); repository=intent.getStringExtra("repository");
             packageName=intent.getStringExtra("package"); appName=intent.getStringExtra("name");
             expectedSize=intent.getLongExtra("size",-1); digest=intent.getStringExtra("digest");
             if(url==null||!url.startsWith("https://github.com/")||packageName==null||repository==null){stopSelf();return START_NOT_STICKY;}
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).apply();
             File dir=new File(getExternalFilesDir(null),"apk");
             if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
@@ -101,7 +114,7 @@ public final class DownloadService extends Service {
         catch(Exception e){
             String msg=e.getMessage()==null?"تعذر تنزيل التحديث":e.getMessage();
             Intent retry=new Intent(this,DownloadActionActivity.class);retry.setAction(DownloadActionActivity.ACTION_RETRY);
-            retry.putExtra("repository",repository);retry.putExtra("name",appName);
+            
             PendingIntent pi=PendingIntent.getActivity(this,7304,retry,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder b=base(appName+" — تعذر التنزيل",msg).setOngoing(false).setAutoCancel(false)
                     .addAction(android.R.drawable.ic_popup_sync,"إعادة المحاولة",pi);
