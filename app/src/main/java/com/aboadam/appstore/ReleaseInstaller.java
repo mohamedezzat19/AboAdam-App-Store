@@ -26,6 +26,62 @@ final class ReleaseInstaller {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private ReleaseInstaller() {}
 
+    static void checkAll(Activity activity, JSONArray apps) {
+        toast(activity, "جاري فحص إصدارات تطبيقات AboAdam...");
+        IO.execute(() -> {
+            StringBuilder report = new StringBuilder();
+            java.util.ArrayList<JSONObject> available = new java.util.ArrayList<>();
+            for (int i = 0; i < apps.length(); i++) {
+                JSONObject app = apps.optJSONObject(i);
+                if (app == null) continue;
+                String repo = app.optString("repository", "");
+                String name = app.optString("name", repo);
+                try {
+                    JSONObject release = getJson("https://api.github.com/repos/mohamedezzat19/"
+                            + repo + "/releases/latest");
+                    JSONArray assets = release.optJSONArray("assets");
+                    boolean hasApk = false;
+                    if (assets != null) for (int a = 0; a < assets.length(); a++) {
+                        JSONObject item = assets.optJSONObject(a);
+                        if (item != null && item.optString("name").toLowerCase(Locale.ROOT).endsWith(".apk")) {
+                            hasApk = true; break;
+                        }
+                    }
+                    String tag = release.optString("tag_name", "إصدار جديد");
+                    report.append(hasApk ? "✓  " : "—  ").append(name).append("  •  ")
+                            .append(hasApk ? tag + " (APK متاح)" : "لا يوجد APK مرفق").append("\\n");
+                    if (hasApk) available.add(app);
+                } catch (Exception e) {
+                    report.append("!  ").append(name).append("  •  تعذر الفحص").append("\\n");
+                }
+            }
+            MAIN.post(() -> {
+                if (activity.isFinishing()) return;
+                android.widget.TextView summary = new android.widget.TextView(activity);
+                summary.setText(report.toString());
+                summary.setTextSize(14);
+                summary.setTextColor(android.graphics.Color.rgb(40, 50, 70));
+                summary.setPadding(28, 20, 28, 12);
+                android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+                scroll.addView(summary);
+                android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(activity)
+                        .setTitle("حالة إصدارات تطبيقات AboAdam")
+                        .setView(scroll)
+                        .setNegativeButton("إغلاق", null)
+                        .setPositiveButton(available.isEmpty() ? "حسناً" : "متابعة أول تحديث", (d, w) -> {
+                            if (!available.isEmpty()) {
+                                JSONObject first = available.get(0);
+                                if (installedInfo(activity.getPackageManager(), first.optString("packageName")) != null)
+                                    checkAndInstall(activity, first);
+                                else
+                                    activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(first.optString("releaseUrl"))));
+                            }
+                        }).create();
+                dialog.show();
+            });
+        });
+    }
+
     static void checkAndInstall(Activity activity, JSONObject app) {
         String repository = app.optString("repository", "");
         String expectedPackage = app.optString("packageName", "");
