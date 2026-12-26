@@ -19,7 +19,7 @@ A separate Cloudflare Worker named `aboadam-push`. It does not replace or modify
 5. Check `GET /health`. The first scheduled scan records the current releases as a baseline; only releases published afterward send notifications.
 
 ## Android Firebase configuration
-The Store must be registered in the same Firebase project with Android package `com.aboadam.appstore`. Android FCM needs the app's client configuration (API key, Firebase App ID, project ID and sender ID). The Firebase service-account JSON is server-side only and must never be placed in the APK or GitHub source.
+The Store must be registered in the same Firebase project with Android package `com.aboadam.appstore`. Copy the four client values from that Android app into `app/src/main/res/values/fcm_config.xml`: `fcm_api_key`, `fcm_app_id`, `fcm_project_id`, and `fcm_sender_id`. The app subscribes automatically to topic `aboadam-store-updates` at startup. The Firebase service-account JSON is server-side only and must never be placed in the APK or GitHub source.
 
 ## Important
 FCM is the Android delivery transport; Cloudflare is the watcher and sender. A Cloudflare Worker by itself cannot wake an Android app. Delivery also depends on notification permission, network, Google Play services and Android battery policies. The existing periodic WorkManager check remains a fallback.
