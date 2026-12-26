@@ -250,6 +250,20 @@ public class MainActivity extends Activity {
         String name=app.optString("name");
         int accent=Color.parseColor(app.optString("color","#8B7CFF"));
         LinearLayout body=new LinearLayout(this); body.setOrientation(1); body.setPadding(dp(19),dp(12),dp(19),dp(8));
+        LinearLayout appHeader=new LinearLayout(this);appHeader.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout appIconFrame=new FrameLayout(this);
+        appIconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},22));
+        ImageView detailIcon=new ImageView(this);detailIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        Drawable installedDrawable=installedIcon(app.optString("packageName",""));
+        int detailResource=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
+        if(installedDrawable!=null){detailIcon.setImageDrawable(installedDrawable);detailIcon.setPadding(dp(4),dp(4),dp(4),dp(4));appIconFrame.addView(detailIcon,new FrameLayout.LayoutParams(-1,-1));}
+        else if(detailResource!=0){detailIcon.setImageResource(detailResource);detailIcon.setPadding(dp(4),dp(4),dp(4),dp(4));appIconFrame.addView(detailIcon,new FrameLayout.LayoutParams(-1,-1));}
+        else{TextView glyph=text(app.optString("glyph","✦"),42,white,true);glyph.setGravity(Gravity.CENTER);appIconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
+        appHeader.addView(appIconFrame,new LinearLayout.LayoutParams(dp(88),dp(88)));
+        LinearLayout appHeaderText=new LinearLayout(this);appHeaderText.setOrientation(1);appHeaderText.setPadding(dp(14),0,0,0);
+        appHeaderText.addView(text(name,19,Color.rgb(37,48,72),true));
+        appHeaderText.addView(text(app.optString("category"),12,Color.rgb(112,123,148),false));
+        appHeader.addView(appHeaderText,new LinearLayout.LayoutParams(0,-2,1));body.addView(appHeader);
         TextView description=text(app.optString("description"),14,Color.rgb(63,71,91),false);
         description.setPadding(0,0,0,dp(12)); body.addView(description);
         addInfo(body,"التصنيف",app.optString("category"));
