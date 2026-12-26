@@ -88,7 +88,8 @@ public class MainActivity extends Activity {
         LinearLayout heroBottom=new LinearLayout(this);
         heroBottom.setGravity(Gravity.CENTER_VERTICAL); heroBottom.setPadding(0,dp(16),0,0);
         hero.addView(heroBottom);
-        TextView badge=chip("✦ مكتبة AboAdam",Color.argb(55,255,255,255));
+        TextView badge=chip("✦ فحص تحديثات الكل",Color.argb(55,255,255,255));
+        badge.setOnClickListener(v->ReleaseInstaller.checkAll(this,apps));
         heroBottom.addView(badge);
         TextView tagline=text("تصميم واحد • أدوات متعددة",10,Color.rgb(224,224,255),false);
         tagline.setPadding(dp(12),0,0,0); heroBottom.addView(tagline);
@@ -257,7 +258,10 @@ public class MainActivity extends Activity {
         ScrollView sc=new ScrollView(this); sc.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
                 .setNegativeButton("إغلاق",null)
-                .setNeutralButton("صفحة المشروع", (d,w)->openUrl("https://github.com/mohamedezzat19/"+app.optString("repository")))
+                .setNeutralButton(installed?"فتح التطبيق":"صفحة المشروع", (d,w)->{
+                    if(installed)launch(app.optString("packageName"));
+                    else openUrl("https://github.com/mohamedezzat19/"+app.optString("repository"));
+                })
                 .setPositiveButton(installed?"فحص التحديث وتثبيته":"الإصدارات والتثبيت",(d,w)->{
                     if(installed)ReleaseInstaller.checkAndInstall(this,app);
                     else openUrl(app.optString("releaseUrl"));
