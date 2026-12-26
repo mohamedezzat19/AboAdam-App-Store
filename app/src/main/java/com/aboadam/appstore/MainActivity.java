@@ -210,7 +210,7 @@ public class MainActivity extends Activity {
         int accent=Color.parseColor(app.optString("color","#8B7CFF"));
         PackageInfo installedInfo=packageInfo(pkg);
         boolean installed=installedInfo!=null;
-        boolean update=installed&&app.has("versionCode")&&installedInfo.versionCode<app.optInt("versionCode");
+        boolean update=false;
         LinearLayout card=new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(13),dp(13),dp(13),dp(13));
@@ -236,8 +236,7 @@ public class MainActivity extends Activity {
         TextView category=text(app.optString("category"),11,muted,false);
         category.setPadding(0,dp(4),0,dp(4));info.addView(category);
         String installedText=installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت";
-        TextView state=text(update?"يتوفر تحديث":installedText,10,
-            update?Color.rgb(255,194,105):(installed?Color.rgb(105,226,190):Color.rgb(178,191,224)),true);
+        TextView state=text(installedText,10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);
         info.addView(state);
         TextView action=text("عرض",11,white,true);action.setGravity(Gravity.CENTER);
         action.setPadding(dp(14),dp(10),dp(14),dp(10));action.setBackground(round((accent&0x00FFFFFF)|(95<<24),30));
@@ -246,15 +245,17 @@ public class MainActivity extends Activity {
         card.setOnClickListener(click);action.setOnClickListener(click);
     }
 
-    private void showDetails(JSONObject app,boolean installed,boolean update){
+    private void showDetails(JSONObject app,boolean installed,boolean ignoredUpdate){
         String name=app.optString("name");
+        String pkg=app.optString("packageName","");
         int accent=Color.parseColor(app.optString("color","#8B7CFF"));
+        PackageInfo current=packageInfo(pkg); installed=current!=null;
         LinearLayout body=new LinearLayout(this); body.setOrientation(1); body.setPadding(dp(19),dp(12),dp(19),dp(8));
         LinearLayout appHeader=new LinearLayout(this);appHeader.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout appIconFrame=new FrameLayout(this);
         appIconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},22));
         ImageView detailIcon=new ImageView(this);detailIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        Drawable installedDrawable=installedIcon(app.optString("packageName",""));
+        Drawable installedDrawable=installedIcon(pkg);
         int detailResource=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
         if(installedDrawable!=null){detailIcon.setImageDrawable(installedDrawable);detailIcon.setPadding(dp(4),dp(4),dp(4),dp(4));appIconFrame.addView(detailIcon,new FrameLayout.LayoutParams(-1,-1));}
         else if(detailResource!=0){detailIcon.setImageResource(detailResource);detailIcon.setPadding(dp(4),dp(4),dp(4),dp(4));appIconFrame.addView(detailIcon,new FrameLayout.LayoutParams(-1,-1));}
@@ -267,12 +268,11 @@ public class MainActivity extends Activity {
         TextView description=text(app.optString("description"),14,Color.rgb(63,71,91),false);
         description.setPadding(0,0,0,dp(12)); body.addView(description);
         addInfo(body,"التصنيف",app.optString("category"));
-        addInfo(body,"الإصدار في الكتالوج",app.optString("version","يتحدد من الإصدار المنشور"));
-        PackageInfo installedInfo=packageInfo(app.optString("packageName",""));
-        addInfo(body,"الإصدار المثبّت",installedInfo==null?"غير مثبت":(installedInfo.versionName+" • "+installedInfo.versionCode));
-        addInfo(body,"الإصدار الجديد", "سيتم جلبه عند فحص التحديث");
+        addInfo(body,"الإصدار المثبّت",current==null?"غير مثبت":(current.versionName+" • "+current.versionCode));
+        TextView availableInfo=text("الإصدار المتاح: جارٍ فحص GitHub…",12,Color.rgb(77,87,110),false);
+        availableInfo.setPadding(0,dp(6),0,dp(6));body.addView(availableInfo);
         addInfo(body,"أقل إصدار أندرويد",app.optString("minAndroid","غير محدد"));
-        addInfo(body,"Package ID",app.optString("packageName"));
+        addInfo(body,"Package ID",pkg);
         addInfo(body,"المستودع",app.optString("repository"));
         TextView features=text("المميزات",14,Color.rgb(43,54,82),true);
         features.setPadding(0,dp(12),0,dp(6)); body.addView(features);
@@ -281,20 +281,47 @@ public class MainActivity extends Activity {
             TextView line=text("✦  "+items.optString(i),12,Color.rgb(77,87,110),false);
             line.setPadding(0,dp(3),0,dp(3)); body.addView(line);
         }
+        if(current!=null){
+            TextView uninstall=text("إلغاء تثبيت التطبيق",12,Color.rgb(190,65,75),true);
+            uninstall.setPadding(0,dp(18),0,dp(8));body.addView(uninstall);
+            uninstall.setOnClickListener(v->{
+                new AlertDialog.Builder(this).setTitle("إلغاء تثبيت "+name)
+                    .setMessage("سيطلب أندرويد تأكيد إزالة التطبيق. قد تُحذف بياناته من الجهاز.")
+                    .setNegativeButton("إلغاء",null).setPositiveButton("متابعة",(d,w)->{
+                        try{startActivity(new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+pkg)));}
+                        catch(Exception e){Toast.makeText(this,"تعذر فتح شاشة إلغاء التثبيت.",Toast.LENGTH_SHORT).show();}
+                    }).show();
+            });
+        }
         ScrollView sc=new ScrollView(this); sc.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
-                .setNegativeButton("إغلاق",null)
-                .setNeutralButton(installed?"فتح التطبيق":"صفحة المشروع", (d,w)->{
-                    if(installed)launch(app.optString("packageName"));
-                    else openUrl("https://github.com/mohamedezzat19/"+app.optString("repository"));
-                })
-                .setPositiveButton(installed?"تحديث":"تثبيت",(d,w)->ReleaseInstaller.checkAndInstall(this,app)).create();
+            .setNegativeButton("إغلاق",null).setPositiveButton(installed?"جارٍ فحص الإصدار…":"تثبيت",null).create();
+        final boolean[] updateAvailable={false};
+        final boolean[] checked={false};
         dialog.setOnShowListener(d->{
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accent);
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(accent);
+            android.widget.Button primary=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            primary.setTextColor(accent);
+            primary.setOnClickListener(v->{
+                if(!checked[0]&&packageInfo(pkg)!=null){Toast.makeText(this,"انتظر انتهاء فحص الإصدار.",Toast.LENGTH_SHORT).show();return;}
+                if(packageInfo(pkg)!=null&&!updateAvailable[0])launch(pkg);
+                else ReleaseInstaller.checkAndInstall(this,app);
+                dialog.dismiss();
+            });
             if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
         });
         dialog.show();
+        if(!installed){checked[0]=true;dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("تثبيت");}
+        ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
+            public void onResult(boolean hasUpdate,String version,long size){
+                updateAvailable[0]=hasUpdate;checked[0]=true;
+                availableInfo.setText("الإصدار المتاح: "+version+" • "+(size>0?String.format(Locale.US,"%.1f MB",size/1048576d):"الحجم غير محدد"));
+                if(dialog.isShowing())dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(packageInfo(pkg)==null?"تثبيت":(hasUpdate?"تحديث":"فتح"));
+            }
+            public void onError(String message){
+                checked[0]=true;availableInfo.setText("الإصدار المتاح: تعذر التحقق — "+message);
+                if(dialog.isShowing())dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(packageInfo(pkg)==null?"تثبيت":"فتح");
+            }
+        });
     }
 
     private void addInfo(LinearLayout parent,String label,String value){
