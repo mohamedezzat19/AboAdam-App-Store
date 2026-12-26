@@ -163,6 +163,7 @@ public class MainActivity extends Activity {
     private void showSettings(){
         String version="غير معروف";
         try{PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);version=p.versionName+" ("+p.versionCode+")";}catch(Exception ignored){}
+        final String storeVersion=version;
         String[] options={"إدارة التطبيقات المخفية","إعدادات الإشعارات","السماح بتثبيت التطبيقات","معلومات المتجر"};
         new AlertDialog.Builder(this).setTitle("إعدادات المتجر")
             .setItems(options,(d,w)->{
@@ -174,7 +175,7 @@ public class MainActivity extends Activity {
                     if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
                     else Toast.makeText(this,"التثبيت من هذا المصدر مدعوم تلقائيًا على هذا الإصدار.",Toast.LENGTH_SHORT).show();
                 }else{
-                    String info="AboAdam App Store\\nالإصدار: "+version+
+                    String info="AboAdam App Store\\nالإصدار: "+storeVersion+
                         "\\n\\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه.";
                     new AlertDialog.Builder(this).setTitle("عن المتجر").setMessage(info).setPositiveButton("إغلاق",null).show();
                 }
