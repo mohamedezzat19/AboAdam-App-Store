@@ -409,7 +409,7 @@ public class MainActivity extends Activity {
         PackageInfo current=packageInfo(pkg);boolean installed=current!=null;
         LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(18),dp(18),dp(18),dp(16));
         body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setBackground(round(Color.rgb(248,250,255),22));
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(12),dp(12),dp(12),dp(12));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);header.setPadding(dp(12),dp(12),dp(12),dp(12));
         header.setBackground(round(Color.rgb(235,239,250),18));
         FrameLayout iconFrame=new FrameLayout(this);iconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},20));
         ImageView appIcon=new ImageView(this);appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -417,12 +417,12 @@ public class MainActivity extends Activity {
         if(installedDrawable!=null){appIcon.setImageDrawable(installedDrawable);appIcon.setPadding(dp(4),dp(4),dp(4),dp(4));iconFrame.addView(appIcon,new FrameLayout.LayoutParams(-1,-1));}
         else if(iconRes!=0){appIcon.setImageResource(iconRes);appIcon.setPadding(dp(4),dp(4),dp(4),dp(4));iconFrame.addView(appIcon,new FrameLayout.LayoutParams(-1,-1));}
         else{TextView glyph=text(app.optString("glyph","✦"),38,white,true);glyph.setGravity(Gravity.CENTER);iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
-        header.addView(iconFrame,new LinearLayout.LayoutParams(dp(76),dp(76)));
-        LinearLayout heading=new LinearLayout(this);heading.setOrientation(1);heading.setPadding(dp(13),0,0,0);
-        heading.addView(text(name,19,Color.rgb(35,46,72),true));
-        TextView category=text(app.optString("category","تطبيق"),12,Color.rgb(105,117,145),false);category.setPadding(0,dp(5),0,0);heading.addView(category);
+        LinearLayout heading=new LinearLayout(this);heading.setOrientation(1);heading.setPadding(0,0,dp(13),0);
+        TextView appName=text(name,19,Color.rgb(35,46,72),true);appName.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);appName.setGravity(Gravity.START);heading.addView(appName);
+        TextView category=text(app.optString("category","تطبيق"),12,Color.rgb(105,117,145),false);category.setTextDirection(View.TEXT_DIRECTION_RTL);category.setGravity(Gravity.END);category.setPadding(0,dp(5),0,0);heading.addView(category);
         TextView status=text(installed?"مثبّت على هذا الجهاز":"غير مثبّت",12,installed?Color.rgb(29,139,103):Color.rgb(91,105,137),true);
-        status.setPadding(0,dp(7),0,0);heading.addView(status);header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));body.addView(header);
+        status.setTextDirection(View.TEXT_DIRECTION_RTL);status.setGravity(Gravity.END);status.setPadding(0,dp(7),0,0);heading.addView(status);
+        header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));header.addView(iconFrame,new LinearLayout.LayoutParams(dp(76),dp(76)));body.addView(header);
         TextView description=text(app.optString("description",""),14,Color.rgb(57,67,91),false);description.setLineSpacing(dp(3),1f);
         description.setPadding(dp(3),dp(15),dp(3),dp(14));body.addView(description);
         TextView detailsTitle=text("معلومات التطبيق",14,Color.rgb(37,49,76),true);detailsTitle.setPadding(0,dp(5),0,dp(7));body.addView(detailsTitle);
