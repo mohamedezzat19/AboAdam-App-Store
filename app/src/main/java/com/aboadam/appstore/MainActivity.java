@@ -230,7 +230,7 @@ public class MainActivity extends Activity {
 
         TextView action=text(installed?(update?"التفاصيل والتحديث":"فتح التطبيق"):"عرض التفاصيل",11,white,true);
         action.setGravity(Gravity.CENTER); action.setPadding(dp(6),dp(10),dp(6),dp(10));
-        action.setBackground(round(Color.argb(75,accent),12));
+        action.setBackground(round((accent & 0x00FFFFFF) | (75 << 24),12));
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2); ap.topMargin=dp(11); card.addView(action,ap);
         View.OnClickListener click=v->{if(installed&&!update)launch(pkg);else showDetails(app,installed,update);};
         card.setOnClickListener(click); action.setOnClickListener(click);
