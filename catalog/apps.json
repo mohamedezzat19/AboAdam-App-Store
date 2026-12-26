@@ -1,48 +1,97 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "product": "AboAdam App Store",
+  "updatedAt": "2026-12-26",
   "apps": [
     {
-      "id": "aboadam-share",
+      "id": "share",
       "name": "AboAdam Share",
       "repository": "mohamedezzat19/AboAdam-share",
       "packageName": "com.aboezzat.share",
       "packageVerified": true,
       "status": "catalogued",
-      "description": "File sharing and downloader"
+      "description": "مشاركة وإرسال واستقبال الملفات والوسائط بين الهواتف وأجهزة Android TV، مع أدوات تنزيل الوسائط والمتصفح."
     },
     {
-      "id": "aboadam-cast",
+      "id": "cast",
       "name": "AboAdam Cast",
       "repository": "mohamedezzat19/AboEzzat-Cast",
       "packageName": "com.aboezzat.share.legacy",
       "packageVerified": true,
       "status": "catalogued",
-      "packageNote": "Confirmed from app/build.gradle applicationId; verify product identity before first store release."
+      "description": "تطبيق بث الوسائط والتحكم في أجهزة الاستقبال والتلفزيون، مع اكتشاف الأجهزة والاتصال بها."
     },
     {
-      "id": "aboadam-receiver",
+      "id": "receiver",
       "name": "AboAdam Receiver",
       "repository": "mohamedezzat19/AboEzzat-Receiver",
       "packageName": "com.aboezzat.receiver",
       "packageVerified": true,
-      "status": "catalogued"
+      "status": "catalogued",
+      "description": "مستقبل وسائط لأجهزة Android TV وFire TV، يستقبل روابط التشغيل من تطبيق Cast ويشغّل الفيديو والصوت."
     },
     {
-      "id": "aboadam-vpn",
+      "id": "vpn",
       "name": "AboAdam VPN",
       "repository": "mohamedezzat19/AboEzzat-VPN",
-      "packageName": "com.aboezzat.proxy",
+      "packageName": "io.nekohasekai.sagernet",
       "packageVerified": true,
-      "status": "catalogued"
+      "status": "catalogued",
+      "description": "عميل Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box."
     },
     {
-      "id": "aboadam-router",
+      "id": "router",
       "name": "AboAdam Router",
       "repository": "mohamedezzat19/AboAdam-Router",
       "packageName": "com.aboadam.router",
       "packageVerified": true,
-      "status": "catalogued"
+      "status": "catalogued",
+      "description": "أداة لاكتشاف الراوتر والشبكة المحلية وفتح صفحة الإدارة المتاحة، مع عرض معلومات الاتصال."
+    },
+    {
+      "id": "player",
+      "name": "AboAdam Player",
+      "repository": "mohamedezzat19/AboEzzat-Player",
+      "packageName": "com.aboezzat.videoplayer",
+      "packageVerified": true,
+      "status": "catalogued",
+      "description": "مشغل فيديو وصوت لأجهزة Android والهواتف والتلفزيون، مبني على AndroidX Media3."
+    },
+    {
+      "id": "proxy-router",
+      "name": "AboEzzat Proxy Router",
+      "repository": "mohamedezzat19/AboEzzat-Proxy-Router",
+      "packageName": "com.aboezzat.proxyrouter",
+      "packageVerified": true,
+      "status": "catalogued",
+      "description": "نموذج أولي لاختبار حالة الشبكة وإمكانية مشاركة الاتصال ومسارات البروكسي."
+    },
+    {
+      "id": "multi-audio",
+      "name": "AboEzzat Multi Audio",
+      "repository": "mohamedezzat19/AboEzzat-Multi-Audio",
+      "packageName": "com.aboezzat.multiaudio",
+      "packageVerified": true,
+      "status": "catalogued",
+      "description": "نموذج أولي لاكتشاف أجهزة Bluetooth وأدوات تحكم صوتية أساسية."
+    },
+    {
+      "id": "autotap",
+      "name": "AboAdam AutoTap",
+      "repository": "mohamedezzat19/AboAdam-AutoTap",
+      "packageName": "com.aboezzat.autotap",
+      "packageVerified": true,
+      "status": "catalogued",
+      "description": "أداة نقر تلقائي بنقاط قابلة للتحريك وفقاعات عائمة، مع جلسات محدودة وخيارات سرعة."
+    },
+    {
+      "id": "app-store",
+      "name": "AboAdam App Store",
+      "repository": "mohamedezzat19/AboAdam-App-Store",
+      "packageName": "com.aboadam.appstore",
+      "packageVerified": true,
+      "status": "catalogued",
+      "description": "المركز الموحد لتطبيقات AboAdam، مع عرض حالة التثبيت ومعلومات كل تطبيق وروابط إصداراته."
     }
   ]
 }
