@@ -16,6 +16,8 @@ public final class DownloadActionActivity extends Activity {
     static final String ACTION_RETRY="com.aboadam.appstore.RETRY_DOWNLOAD";
     private String filePath,packageName,appName;
     private boolean signatureMismatch;
+    private boolean waitingForInstaller=false;
+    private long expectedVersionCode=-1;
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         Intent i=getIntent();String a=i.getAction();
@@ -37,6 +39,8 @@ public final class DownloadActionActivity extends Activity {
                     .setPositiveButton("متابعة الإزالة", (d,w)->uninstallOld()).setOnCancelListener(d->finish()).show();
         }else install();
     }
+    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;if(isInstalledVersion(packageName,expectedVersionCode)){androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);Toast.makeText(this,"تم تثبيت "+appName+" بنجاح.",Toast.LENGTH_LONG).show();}else{Toast.makeText(this,"لم يكتمل التثبيت. ملف APK ما زال محفوظًا في الإشعار لتجربة التثبيت مرة أخرى.",Toast.LENGTH_LONG).show();}finish();}}
+    private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);return version<0||p.versionCode>=version;}catch(Exception e){return false;}}
     private void uninstallOld(){
         try{Intent i=new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+packageName));startActivityForResult(i,44);}
         catch(Exception e){Toast.makeText(this,"تعذر فتح شاشة إزالة التطبيق: "+e.getMessage(),Toast.LENGTH_LONG).show();finish();}
@@ -56,11 +60,12 @@ public final class DownloadActionActivity extends Activity {
                 startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
                 Toast.makeText(this,"اسمح بالتثبيت من هذا المصدر ثم اضغط تثبيت من الإشعار مرة أخرى.",Toast.LENGTH_LONG).show();finish();return;
             }
+            android.content.pm.PackageInfo archive=getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(),0);
+            expectedVersionCode=archive==null?-1:archive.versionCode;
             Uri uri=FileProvider.getUriForFile(this,getPackageName()+".files",f);
             Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);
-        }catch(Exception e){Toast.makeText(this,"تعذر فتح مثبت أندرويد: "+e.getMessage(),Toast.LENGTH_LONG).show();}
-        finish();
+            waitingForInstaller=true;
+        }catch(Exception e){Toast.makeText(this,"تعذر فتح مثبت أندرويد: "+e.getMessage(),Toast.LENGTH_LONG).show();finish();}
     }
 }
