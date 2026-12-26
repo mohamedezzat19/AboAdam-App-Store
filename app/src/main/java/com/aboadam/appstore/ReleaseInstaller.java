@@ -133,16 +133,20 @@ final class ReleaseInstaller {
     @SuppressWarnings("deprecation")
     private static PackageInfo archiveInfo(PackageManager pm, String path) {
         if (Build.VERSION.SDK_INT >= 33)
-            return pm.getPackageArchiveInfo(path, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
-        return pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES);
+            int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        if (Build.VERSION.SDK_INT >= 33)
+            return pm.getPackageArchiveInfo(path, PackageManager.PackageInfoFlags.of(flags));
+        return pm.getPackageArchiveInfo(path, flags);
     }
 
     @SuppressWarnings("deprecation")
     private static PackageInfo installedInfo(PackageManager pm, String pkg) {
         try {
             if (Build.VERSION.SDK_INT >= 33)
-                return pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
-            return pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+                int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            if (Build.VERSION.SDK_INT >= 33)
+                return pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags));
+            return pm.getPackageInfo(pkg, flags);
         } catch (PackageManager.NameNotFoundException e) { return null; }
     }
 
