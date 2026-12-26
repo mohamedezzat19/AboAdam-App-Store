@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     private LinearLayout grid;
     private EditText search;
     private String selectedGroup="all";
-    private String selectedInstallFilter="installed";
+    private String selectedInstallFilter="all";
     private TextView[] filterViews;
     private TextView[] installFilterViews;
     private android.content.SharedPreferences storePrefs;
@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},81);
         buildScreen();
-        scheduleUpdateChecks();
+        disableLegacyPolling();
         handleUpdateIntent(getIntent());
     }
 
@@ -66,13 +66,13 @@ public class MainActivity extends Activity {
         intent.removeExtra("update_app_id");
     }
 
-    private void scheduleUpdateChecks(){
+    private void disableLegacyPolling(){
+        // Release alerts are now delivered by Firebase Cloud Messaging from the Cloudflare push worker.
+        // Cancel the former six-hour polling jobs to avoid duplicate notifications and background traffic.
         try{
-            androidx.work.Constraints constraints=new androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build();
-            androidx.work.PeriodicWorkRequest periodic=new androidx.work.PeriodicWorkRequest.Builder(UpdateCheckWorker.class,6,TimeUnit.HOURS).setConstraints(constraints).build();
-            androidx.work.WorkManager.getInstance(this).enqueueUniquePeriodicWork("aboadam_store_periodic_updates",androidx.work.ExistingPeriodicWorkPolicy.KEEP,periodic);
-            androidx.work.OneTimeWorkRequest initial=new androidx.work.OneTimeWorkRequest.Builder(UpdateCheckWorker.class).setConstraints(constraints).build();
-            androidx.work.WorkManager.getInstance(this).enqueueUniqueWork("aboadam_store_initial_updates",androidx.work.ExistingWorkPolicy.KEEP,initial);
+            androidx.work.WorkManager manager=androidx.work.WorkManager.getInstance(this);
+            manager.cancelUniqueWork("aboadam_store_periodic_updates");
+            manager.cancelUniqueWork("aboadam_store_initial_updates");
         }catch(Exception ignored){}
     }
 
