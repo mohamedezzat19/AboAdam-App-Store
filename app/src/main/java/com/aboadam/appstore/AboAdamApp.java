@@ -17,7 +17,7 @@ public final class AboAdamApp extends Application {
       .setProjectId(project).setGcmSenderId(sender).build();
     firebase=FirebaseApp.initializeApp(this,options);
    }
-   if(firebase!=null) FirebaseMessaging.getInstance(firebase).subscribeToTopic("aboadam-store-updates");
+   if(firebase!=null) FirebaseMessaging.getInstance().subscribeToTopic("aboadam-store-updates");
   } catch(Exception ignored) { }
  }
 }
