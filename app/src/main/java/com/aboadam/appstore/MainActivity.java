@@ -10,6 +10,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -37,6 +39,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(7,13,34));
         getWindow().setNavigationBarColor(Color.rgb(7,13,34));
         loadCatalog();
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},81);
         buildScreen();
     }
 
@@ -74,7 +78,12 @@ public class MainActivity extends Activity {
         TextView count=text(apps.length()+" تطبيق",12,white,true);
         count.setPadding(dp(12),dp(8),dp(12),dp(8));
         count.setBackground(round(Color.argb(50,132,154,220),30));
-        toolbar.addView(count); content.addView(toolbar);
+        toolbar.addView(count);
+        TextView settings=text("⚙",23,white,true); settings.setGravity(Gravity.CENTER);
+        settings.setBackground(round(Color.argb(55,132,154,220),14));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(44),dp(44)); sp.setMargins(dp(8),0,0,0);
+        toolbar.addView(settings,sp); settings.setOnClickListener(v->showSettings());
+        content.addView(toolbar);
 
         LinearLayout hero=new LinearLayout(this);
         hero.setOrientation(1); hero.setPadding(dp(20),dp(20),dp(20),dp(20));
@@ -144,6 +153,24 @@ public class MainActivity extends Activity {
         footer.setGravity(Gravity.CENTER); footer.setPadding(0,dp(25),0,dp(5)); content.addView(footer);
     }
 
+    private void showSettings(){
+        String version="غير معروف";
+        try{PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);version=p.versionName+" ("+p.versionCode+")";}catch(Exception ignored){}
+        String info="AboAdam App Store\nالإصدار: "+version+
+            "\n\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه."+
+            "\n\nالسماح بالتثبيت من هذا المصدر: "+(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls()?"مسموح":"غير مسموح");
+        new AlertDialog.Builder(this).setTitle("إعدادات المتجر")
+            .setMessage(info)
+            .setPositiveButton("إعدادات الإشعارات",(d,w)->{
+                Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);
+            })
+            .setNeutralButton("السماح بالتثبيت",(d,w)->{
+                if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+            })
+            .setNegativeButton("إغلاق",null).show();
+    }
+
     private void updateFilters(){
         String[] groups={"all","media","network","tools"};
         for(int i=0;i<filterViews.length;i++){
@@ -186,55 +213,38 @@ public class MainActivity extends Activity {
         boolean installed=installedInfo!=null;
         boolean update=installed&&app.has("versionCode")&&installedInfo.versionCode<app.optInt("versionCode");
         LinearLayout card=new LinearLayout(this);
-        card.setOrientation(1); card.setPadding(dp(13),dp(13),dp(13),dp(13));
-        card.setBackground(round(Color.argb(224,14,26,52),19));
-        card.setElevation(dp(3));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);
-        cp.setMargins(dp(4),0,dp(4),0); row.addView(card,cp);
-
-        LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(top);
+        card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(13),dp(13),dp(13),dp(13));
+        card.setBackground(round(Color.argb(226,14,26,52),18));card.setElevation(dp(2));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+        cp.setMargins(0,0,0,dp(10));row.addView(card,cp);
         FrameLayout iconFrame=new FrameLayout(this);
         iconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},17));
-        ImageView icon=new ImageView(this);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         Drawable actual=installed?installedIcon(pkg):null;
-        if(actual!=null){
-            icon.setImageDrawable(actual); icon.setPadding(dp(7),dp(7),dp(7),dp(7));
-            iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
-        }else{
+        if(actual!=null){icon.setImageDrawable(actual);icon.setPadding(dp(3),dp(3),dp(3),dp(3));}
+        else{
             int artwork=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
-            if(artwork!=0){
-                icon.setImageResource(artwork); icon.setPadding(dp(12),dp(12),dp(12),dp(12));
-                iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
-            }else{
-                TextView glyph=text(app.optString("glyph","✦"),27,white,true);
-                glyph.setGravity(Gravity.CENTER); iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));
-            }
+            if(artwork!=0){icon.setImageResource(artwork);icon.setPadding(dp(3),dp(3),dp(3),dp(3));}
+            else{TextView glyph=text(app.optString("glyph","✦"),29,white,true);glyph.setGravity(Gravity.CENTER);iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
         }
-        top.addView(iconFrame,new LinearLayout.LayoutParams(dp(55),dp(55)));
-        View spacer=new View(this); top.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
-        TextView sparkle=text("✦",13,accent,true); top.addView(sparkle);
-
-        TextView title=text(name,14,white,true);
-        title.setMaxLines(2); title.setMinHeight(dp(40));
-        title.setGravity(Gravity.CENTER_VERTICAL); title.setPadding(0,dp(10),0,dp(2));
-        card.addView(title);
-        TextView category=text(app.optString("category"),10,muted,false);
-        card.addView(category);
-        TextView version=text("الإصدار  "+app.optString("version","غير محدد"),10,Color.rgb(193,203,229),false);
-        version.setPadding(0,dp(7),0,0); card.addView(version);
-
-        TextView state=text(update?"يتوفر تحديث":(installed?"مثبّت على جهازك":"متاح في المتجر"),10,
-                update?Color.rgb(255,194,105):(installed?Color.rgb(105,226,190):Color.rgb(178,191,224)),true);
-        state.setPadding(0,dp(5),0,0); card.addView(state);
-
-        TextView action=text(installed?"التفاصيل والتحديث":"عرض التفاصيل",11,white,true);
-        action.setGravity(Gravity.CENTER); action.setPadding(dp(6),dp(10),dp(6),dp(10));
-        action.setBackground(round((accent & 0x00FFFFFF) | (75 << 24),12));
-        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2); ap.topMargin=dp(11); card.addView(action,ap);
+        if(actual!=null||getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName())!=0)
+            iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
+        card.addView(iconFrame,new LinearLayout.LayoutParams(dp(68),dp(68)));
+        LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(13),0,dp(9),0);
+        card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+        TextView title=text(name,15,white,true);title.setMaxLines(1);info.addView(title);
+        TextView category=text(app.optString("category"),11,muted,false);
+        category.setPadding(0,dp(4),0,dp(4));info.addView(category);
+        String installedText=installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت";
+        TextView state=text(update?"يتوفر تحديث":installedText,10,
+            update?Color.rgb(255,194,105):(installed?Color.rgb(105,226,190):Color.rgb(178,191,224)),true);
+        info.addView(state);
+        TextView action=text("عرض",11,white,true);action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(14),dp(10),dp(14),dp(10));action.setBackground(round((accent&0x00FFFFFF)|(95<<24),30));
+        card.addView(action);
         View.OnClickListener click=v->showDetails(app,installed,update);
-        card.setOnClickListener(click); action.setOnClickListener(click);
+        card.setOnClickListener(click);action.setOnClickListener(click);
     }
 
     private void showDetails(JSONObject app,boolean installed,boolean update){
@@ -244,7 +254,10 @@ public class MainActivity extends Activity {
         TextView description=text(app.optString("description"),14,Color.rgb(63,71,91),false);
         description.setPadding(0,0,0,dp(12)); body.addView(description);
         addInfo(body,"التصنيف",app.optString("category"));
-        addInfo(body,"الإصدار",app.optString("version","غير محدد"));
+        addInfo(body,"الإصدار في الكتالوج",app.optString("version","يتحدد من الإصدار المنشور"));
+        PackageInfo installedInfo=packageInfo(app.optString("packageName",""));
+        addInfo(body,"الإصدار المثبّت",installedInfo==null?"غير مثبت":(installedInfo.versionName+" • "+installedInfo.versionCode));
+        addInfo(body,"الإصدار الجديد", "سيتم جلبه عند فحص التحديث");
         addInfo(body,"أقل إصدار أندرويد",app.optString("minAndroid","غير محدد"));
         addInfo(body,"Package ID",app.optString("packageName"));
         addInfo(body,"المستودع",app.optString("repository"));
