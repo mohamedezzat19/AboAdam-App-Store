@@ -33,7 +33,7 @@ final class ReleaseInstaller {
         IO.execute(()->{
             try{
                 if(repo.isEmpty()||pkg.isEmpty())throw new IOException("بيانات التطبيق غير مكتملة.");
-                JSONObject release=getLatestReleaseWithApk(repo);
+                JSONObject release=getLatestReleaseWithApk(activity,repo);
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK في الإصدار المنشور.");
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
@@ -82,7 +82,7 @@ final class ReleaseInstaller {
                 JSONObject app=apps.optJSONObject(i);if(app==null)continue;
                 String repo=app.optString("repository","");
                 try{
-                    JSONObject release=getLatestReleaseWithApk(repo);
+                    JSONObject release=getLatestReleaseWithApk(activity,repo);
                     JSONObject asset=findApk(release);
                     if(asset==null){report.append("— ").append(app.optString("name")).append(" • لا يوجد APK\n");continue;}
                     PackageInfo installed=installedInfo(activity.getPackageManager(),app.optString("packageName",""));
@@ -116,7 +116,7 @@ final class ReleaseInstaller {
         toast(activity,"جاري جلب معلومات الإصدار...");
         IO.execute(()->{
             try{
-                JSONObject release=getLatestReleaseWithApk(repo);
+                JSONObject release=getLatestReleaseWithApk(activity,repo);
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK مرفق بآخر إصدار.");
                 String url=asset.optString("browser_download_url","");
