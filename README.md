@@ -1,47 +1,46 @@
 # AboAdam App Store
 
-A central Android app catalog and update center for the AboAdam application family.
+مركز موحد لتطبيقات AboAdam على Android.
 
-## Product goals
+## الموجود حالياً
 
-- Show every AboAdam app in one catalog, whether installed or not.
-- Detect installed apps by exact Android package name.
-- Show installed version, available version, release notes, and update size.
-- Install apps that are not present on the device.
-- Update one app or queue updates for all eligible apps.
-- Prefer a verified delta update when an exact compatible base is available; otherwise fall back to the complete APK.
-- Verify package identity, APK hashes, and signing-certificate continuity before handing an APK to Android's package installer.
-- Preserve each existing app's package ID, signing identity, user data, and independent release history.
+- كتالوج عربي للتطبيقات مع بحث وتصنيفات وحالة التثبيت.
+- فحص إصدارات GitHub لجميع التطبيقات من زر **فحص تحديثات الكل**.
+- عرض التطبيقات التي لديها APK مرفق في أحدث إصدار، مع بيان المستودعات التي لم تنشر APK بعد.
+- تنزيل تحديث APK للتطبيق المثبت فقط من GitHub Releases.
+- فحص Package ID ورقم الإصدار قبل التثبيت.
+- مقارنة شهادة توقيع APK مع التطبيق المثبت باستخدام SHA-256؛ يرفض التحديث إذا اختلف التوقيع.
+- فتح مثبت Android الرسمي، مع بقاء موافقة المستخدم مطلوبة.
+- دعم تنزيل APK حتى 250 MB إلى مساحة التطبيق الخاصة.
 
-## Android installation model
+## حدود مهمة حالياً
 
-For ordinary Android installations, Android's package installer displays the required user confirmation. Silent installation is not assumed and would require device-owner, system, or other privileged deployment.
+- Android لا يسمح للتطبيق بتثبيت تحديثات التطبيقات الأخرى بصمت بالطريقة العادية؛ تظهر شاشة مثبت النظام لكل تطبيق.
+- التطبيقات غير المثبتة تُفتح صفحة إصداراتها للتثبيت الأول. لن يُفعّل التثبيت التلقائي لأول مرة قبل تثبيت بصمة شهادة توقيع رسمية موثوقة لكل تطبيق في الكتالوج.
+- زر فحص الكل يجمع حالة الإصدارات والملفات المتاحة؛ اختيار التطبيق يبدأ فحصه وتنزيله بشكل مستقل. لا يدّعي تثبيت جميع التطبيقات دون موافقات النظام.
+- تحديث Delta غير مفعّل بعد. لن يُستخدم قبل إكمال مولّد وعميل AOD1 واختبارات إعادة بناء APK والتحقق من التوقيع.
+- بعض المستودعات لا ترفق APK في أحدث Release؛ تظهر كغير متاحة للتنزيل حتى نشر ملف APK.
 
-## Repository status
+## قواعد التوافق والأمان
 
-Initial project specification and catalog scaffold. The Android client, signed release catalog, and update engine are not yet implemented.
+- لا تغيير لأي Package ID أو مفاتيح توقيع للمشاريع الحالية.
+- لا تثبيت إذا اختلف Package ID عن الكتالوج.
+- لا تحديث إذا لم يكن رقم الإصدار أعلى من المثبت.
+- لا تحديث إذا اختلفت شهادة التوقيع عن شهادة التطبيق المثبت.
+- لا تثبيت صامت؛ Android Package Installer هو المسؤول عن موافقة المستخدم.
 
-## Planned milestones
-
-1. Define the app catalog and release-manifest schema.
-2. Inspect each existing AboAdam repository to record its real package ID and signing-certificate fingerprint.
-3. Build the Android store shell: catalog, app details, installed state, and update queue.
-4. Implement full-APK installation and verification.
-5. Integrate the AOD1 delta engine only after its generator and patcher pass reconstruction, corruption, base-hash, and signature tests.
-6. Add CI builds and publish signed release metadata.
-
-## Safety rules
-
-- Never install an APK whose package name differs from the catalog entry.
-- Never apply a delta unless the installed base version and SHA-256 match exactly.
-- Never accept a reconstructed APK unless its target SHA-256 and signing identity validate.
-- Fall back to the full APK when a delta is unavailable, incompatible, or larger than the configured threshold.
-- Do not modify the existing Share, Cast, Receiver, VPN, or Router app package IDs.
-
-## App repositories
+## المشاريع المرتبطة
 
 - [AboAdam Share](https://github.com/mohamedezzat19/AboAdam-share)
 - [AboAdam Cast](https://github.com/mohamedezzat19/AboEzzat-Cast)
 - [AboAdam Receiver](https://github.com/mohamedezzat19/AboEzzat-Receiver)
 - [AboAdam VPN](https://github.com/mohamedezzat19/AboEzzat-VPN)
 - [AboAdam Router](https://github.com/mohamedezzat19/AboAdam-Router)
+- [AboAdam Player](https://github.com/mohamedezzat19/AboEzzat-Player)
+- [AboAdam Proxy Router](https://github.com/mohamedezzat19/AboEzzat-Proxy-Router)
+- [AboAdam Multi Audio](https://github.com/mohamedezzat19/AboEzzat-Multi-Audio)
+- [AboAdam AutoTap](https://github.com/mohamedezzat19/AboAdam-AutoTap)
+
+## Build
+
+GitHub Actions runs `gradle --no-daemon assembleDebug` on every push to `main` and uploads the APK as an Actions artifact.
