@@ -207,6 +207,30 @@
       "repository": "AboAdam-AutoTap"
     },
     {
+      "id": "downloader",
+      "name": "AboAdam Downloader",
+      "shortName": "Downloader",
+      "packageName": "com.aboadam.downloader",
+      "category": "تنزيل الوسائط",
+      "group": "media",
+      "minAndroid": "Android 7.0+",
+      "version": "1.1.40",
+      "versionCode": 42,
+      "description": "مدير تنزيلات وملتقط روابط الفيديو والصوت، مع استخراج الجودات والمتصفح والتنزيلات المجدولة.",
+      "features": [
+        "استخراج روابط الفيديو والصوت من مواقع متعددة",
+        "اختيار الجودة والصيغة قبل التنزيل",
+        "إدارة التنزيلات واستكمالها",
+        "جدولة التنزيلات وتشغيلها في الخلفية"
+      ],
+      "icon": "ic_store_downloader",
+      "glyph": "↓",
+      "color": "#E65B69",
+      "secondary": "#9B3048",
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam_Downloader/releases",
+      "repository": "AboAdam_Downloader"
+    },
+    {
       "id": "app-store",
       "name": "AboAdam App Store",
       "packageName": "com.aboadam.appstore",

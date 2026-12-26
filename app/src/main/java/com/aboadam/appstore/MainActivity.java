@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
 import android.provider.Settings;
+import androidx.work.*;
+import java.util.concurrent.TimeUnit;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -49,9 +51,30 @@ public class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},81);
         buildScreen();
+        scheduleUpdateChecks();
+        handleUpdateIntent(getIntent());
     }
 
     @Override protected void onResume(){super.onResume();if(grid!=null)renderApps();}
+
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleUpdateIntent(intent);}
+
+    private void handleUpdateIntent(Intent intent){
+        if(intent==null)return;
+        String id=intent.getStringExtra("update_app_id");if(id==null||id.isEmpty())return;
+        for(int i=0;i<apps.length();i++){JSONObject app=apps.optJSONObject(i);if(app!=null&&id.equals(app.optString("id"))){new android.os.Handler(getMainLooper()).postDelayed(()->ReleaseInstaller.checkAndInstall(this,app),500);break;}}
+        intent.removeExtra("update_app_id");
+    }
+
+    private void scheduleUpdateChecks(){
+        try{
+            androidx.work.Constraints constraints=new androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build();
+            androidx.work.PeriodicWorkRequest periodic=new androidx.work.PeriodicWorkRequest.Builder(UpdateCheckWorker.class,6,TimeUnit.HOURS).setConstraints(constraints).build();
+            androidx.work.WorkManager.getInstance(this).enqueueUniquePeriodicWork("aboadam_store_periodic_updates",androidx.work.ExistingPeriodicWorkPolicy.KEEP,periodic);
+            androidx.work.OneTimeWorkRequest initial=new androidx.work.OneTimeWorkRequest.Builder(UpdateCheckWorker.class).setConstraints(constraints).build();
+            androidx.work.WorkManager.getInstance(this).enqueueUniqueWork("aboadam_store_initial_updates",androidx.work.ExistingWorkPolicy.KEEP,initial);
+        }catch(Exception ignored){}
+    }
 
     private void loadCatalog() {
         try (InputStream in=getAssets().open("apps.json"); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
@@ -350,42 +373,22 @@ public class MainActivity extends Activity {
         int artwork=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
         if(actual!=null){icon.setImageDrawable(actual);icon.setPadding(dp(3),dp(3),dp(3),dp(3));}
         else if(artwork!=0){icon.setImageResource(artwork);icon.setPadding(dp(3),dp(3),dp(3),dp(3));}
-        else{
-            TextView glyph=text(app.optString("glyph","✦"),29,white,true);
-            glyph.setGravity(Gravity.CENTER);
-            iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));
-        }
+        else{TextView glyph=text(app.optString("glyph","✦"),29,white,true);glyph.setGravity(Gravity.CENTER);iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
         if(actual!=null||artwork!=0)iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
         header.addView(iconFrame,new LinearLayout.LayoutParams(dp(66),dp(66)));
 
-        LinearLayout info=new LinearLayout(this);
-        info.setOrientation(1);
-        info.setPadding(dp(13),0,dp(4),0);
+        LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(13),0,dp(4),0);
         header.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-        TextView title=text(name,16,white,true);
-        title.setMaxLines(1);
-        info.addView(title);
-        TextView category=text(app.optString("category"),11,muted,false);
-        category.setPadding(0,dp(4),0,dp(4));
-        info.addView(category);
+        TextView title=text(name,16,white,true);title.setMaxLines(1);info.addView(title);
+        TextView category=text(app.optString("category"),11,muted,false);category.setPadding(0,dp(4),0,dp(4));info.addView(category);
         TextView state=text(installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت",10,
-            installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);
-        info.addView(state);
-
+            installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
         TextView summary=text(app.optString("description"),11,Color.rgb(190,202,226),false);
-        summary.setMaxLines(2);
-        summary.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        summary.setPadding(0,dp(10),0,dp(9));
-        card.addView(summary);
-
+        summary.setMaxLines(2);summary.setEllipsize(android.text.TextUtils.TruncateAt.END);summary.setPadding(0,dp(10),0,dp(9));card.addView(summary);
         TextView action=text(installed?"جارٍ فحص التحديث…":"تثبيت",14,Color.WHITE,true);
-        action.setGravity(Gravity.CENTER);
-        action.setPadding(dp(12),dp(12),dp(12),dp(12));
-        action.setBackground(round(accent,13));
+        action.setGravity(Gravity.CENTER);action.setPadding(dp(12),dp(12),dp(12),dp(12));action.setBackground(round(accent,13));
         card.addView(action,new LinearLayout.LayoutParams(-1,dp(46)));
-
-        View.OnClickListener details=v->showDetails(app,installed,false);
-        card.setOnClickListener(details);
+        card.setOnClickListener(v->showDetails(app,installed,false));
         card.setOnLongClickListener(v->{
             android.content.ClipData data=android.content.ClipData.newPlainText("app-id",app.optString("id"));
             if(Build.VERSION.SDK_INT>=24)v.startDragAndDrop(data,new View.DragShadowBuilder(v),null,0);
@@ -393,33 +396,32 @@ public class MainActivity extends Activity {
             return true;
         });
 
-        final boolean[] updateAvailable={false};
-        final boolean[] checkComplete={!installed};
-        action.setOnClickListener(v->{
-            if(!installed){ReleaseInstaller.checkAndInstall(this,app);return;}
-            if(!checkComplete[0]){
-                Toast.makeText(this,"جارٍ التحقق من آخر إصدار…",Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);
-            else launch(pkg);
-        });
-        if(installed){
+        final boolean[] updateAvailable={false},checkComplete={!installed},checkFailed={false};
+        final Runnable[] retryCheck={null};
+        retryCheck[0]=()->{
+            checkComplete[0]=false;checkFailed[0]=false;action.setText("جارٍ فحص التحديث…");
+            action.setBackground(round(accent,13));
             ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
                 public void onResult(boolean hasUpdate,String version,long size){
-                    updateAvailable[0]=hasUpdate;checkComplete[0]=true;
+                    updateAvailable[0]=hasUpdate;checkComplete[0]=true;checkFailed[0]=false;
                     action.setText(hasUpdate?"تحديث":"فتح");
                     action.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
                     state.setText("مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName)+(hasUpdate?"  •  تحديث متاح":"  •  آخر إصدار"));
                 }
                 public void onError(String message){
-                    checkComplete[0]=true;
-                    action.setText("فتح");
-                    action.setBackground(round(Color.rgb(69,105,177),13));
-                    state.setText("مثبّت • تعذّر فحص التحديث");
+                    checkComplete[0]=true;checkFailed[0]=true;action.setText("إعادة الفحص");
+                    action.setBackground(round(Color.rgb(181,126,54),13));
+                    state.setText("مثبّت • تعذر الفحص: "+message);
                 }
             });
-        }
+        };
+        action.setOnClickListener(v->{
+            if(!installed){ReleaseInstaller.checkAndInstall(this,app);return;}
+            if(!checkComplete[0]){Toast.makeText(this,"جارٍ التحقق من آخر إصدار…",Toast.LENGTH_SHORT).show();return;}
+            if(checkFailed[0]){retryCheck[0].run();return;}
+            if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);else launch(pkg);
+        });
+        if(installed)retryCheck[0].run();
     }
 
     private void showDetails(JSONObject app,boolean installed,boolean ignoredUpdate){

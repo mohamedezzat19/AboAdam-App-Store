@@ -16,7 +16,10 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 final class ReleaseInstaller {
-    private static final java.util.concurrent.ExecutorService IO=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.ExecutorService IO=java.util.concurrent.Executors.newFixedThreadPool(4);
+    private static final java.util.concurrent.ConcurrentHashMap<String,ReleaseCache> RELEASE_CACHE=new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long RELEASE_CACHE_MS=10*60*1000L;
+    private static final class ReleaseCache{final JSONObject release;final long time;ReleaseCache(JSONObject r){release=r;time=System.currentTimeMillis();}}
     private static final android.os.Handler MAIN=new android.os.Handler(android.os.Looper.getMainLooper());
     private ReleaseInstaller(){}
 
@@ -41,7 +44,7 @@ final class ReleaseInstaller {
         });
     }
 
-    private static boolean isNewerRelease(JSONObject release,PackageInfo installed){
+    static boolean isNewerRelease(JSONObject release,PackageInfo installed){
         String tag=release.optString("tag_name","");
         String body=release.optString("body","");
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
@@ -107,6 +110,10 @@ final class ReleaseInstaller {
                 String url=asset.optString("browser_download_url","");
                 if(!url.startsWith("https://github.com/"))throw new IOException("رابط APK غير موثوق.");
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
+                if(installed!=null&&!isNewerRelease(release,installed)){
+                    MAIN.post(()->toast(activity,"التطبيق مثبت بالفعل على أحدث إصدار. لن يتم تنزيل نسخة مساوية أو أقدم."));
+                    return;
+                }
                 String installedVersion=installed==null?"غير مثبت":installed.versionName+" ("+installed.versionCode+")";
                 String available=release.optString("name",release.optString("tag_name","إصدار متاح"));
                 String tag=release.optString("tag_name","");
@@ -135,19 +142,30 @@ final class ReleaseInstaller {
         }catch(Exception e){toast(activity,"تعذر بدء التنزيل: "+e.getMessage());}
     }
 
-    private static JSONObject getLatestReleaseWithApk(String repository)throws Exception{
+    static JSONObject getLatestReleaseWithApk(String repository)throws Exception{
+        ReleaseCache cached=RELEASE_CACHE.get(repository);
+        if(cached!=null&&System.currentTimeMillis()-cached.time<RELEASE_CACHE_MS)return cached.release;
         String endpoint="https://api.github.com/repos/mohamedezzat19/"+repository+"/releases?per_page=10";
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
         c.setConnectTimeout(12000);c.setReadTimeout(15000);
         c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","AboAdam-App-Store");
-        try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
-            byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("استجابة GitHub كبيرة جدًا.");out.write(b,0,n);}
+        try{
+            int status=c.getResponseCode();
+            InputStream stream=(status>=200&&status<300)?c.getInputStream():c.getErrorStream();
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            if(stream!=null)try(InputStream in=stream){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("استجابة GitHub كبيرة جدًا.");out.write(b,0,n);}}
+            if(status<200||status>=300){
+                String detail=out.toString("UTF-8");
+                if(status==403||status==429)throw new IOException("GitHub حدّ عدد مرات الفحص مؤقتًا. جرّب بعد دقائق.");
+                if(status==404)throw new IOException("لا يوجد مستودع أو إصدار منشور لهذا التطبيق.");
+                throw new IOException("فشل الاتصال بـ GitHub (HTTP "+status+").");
+            }
             JSONArray releases=new JSONArray(out.toString("UTF-8"));
-            for(int i=0;i<releases.length();i++){JSONObject release=releases.optJSONObject(i);if(release!=null&&findApk(release)!=null)return release;}
-            throw new IOException("لا يوجد إصدار منشور أو تجريبي يحتوي على APK.");
+            for(int i=0;i<releases.length();i++){JSONObject release=releases.optJSONObject(i);if(release!=null&&findApk(release)!=null){RELEASE_CACHE.put(repository,new ReleaseCache(release));return release;}}
+            throw new IOException("لا يوجد إصدار يحتوي على ملف APK.");
         }finally{c.disconnect();}
     }
-    private static JSONObject findApk(JSONObject release){
+    static JSONObject findApk(JSONObject release){
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return null;
         for(int i=0;i<assets.length();i++){JSONObject a=assets.optJSONObject(i);
             if(a!=null&&a.optString("name").toLowerCase(Locale.ROOT).endsWith(".apk"))return a;}
@@ -162,7 +180,7 @@ final class ReleaseInstaller {
             return new JSONObject(out.toString("UTF-8"));
         }finally{c.disconnect();}
     }
-    @SuppressWarnings("deprecation") private static PackageInfo installedInfo(PackageManager pm,String pkg){
+    @SuppressWarnings("deprecation") static PackageInfo installedInfo(PackageManager pm,String pkg){
         try{int f=0;if(Build.VERSION.SDK_INT>=28)f=PackageManager.GET_SIGNING_CERTIFICATES;
             if(Build.VERSION.SDK_INT>=33)return pm.getPackageInfo(pkg,PackageManager.PackageInfoFlags.of(f));
             return pm.getPackageInfo(pkg,f);
