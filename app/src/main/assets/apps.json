@@ -10,7 +10,7 @@
       "category": "مشاركة الملفات",
       "group": "media",
       "minAndroid": "Android 7.0+",
-      "version": "يتحدد حسب آخر إصدار",
+      "version": "يتحدد من آخر إصدار منشور",
       "description": "مشاركة وإرسال واستقبال الملفات والوسائط بين الهواتف وأجهزة Android TV، مع أدوات تنزيل الوسائط والمتصفح.",
       "features": [
         "إرسال واستقبال الملفات",
@@ -33,7 +33,7 @@
       "category": "البث والتحكم",
       "group": "media",
       "minAndroid": "Android 7.0+",
-      "version": "يتحدد حسب آخر إصدار",
+      "version": "يتحدد من آخر إصدار منشور",
       "description": "تطبيق بث الوسائط والتحكم في أجهزة الاستقبال والتلفزيون، مع اكتشاف الأجهزة والاتصال بها.",
       "features": [
         "اكتشاف أجهزة Receiver",
@@ -55,8 +55,7 @@
       "category": "مشغل واستقبال",
       "group": "media",
       "minAndroid": "Android 7.0+",
-      "version": "1.0.1127",
-      "versionCode": 1127,
+      "version": "يتحدد من آخر إصدار منشور",
       "description": "مستقبل وسائط لأجهزة Android TV وFire TV، يستقبل روابط التشغيل من تطبيق Cast ويشغّل الفيديو والصوت.",
       "features": [
         "تشغيل HLS وDASH",
@@ -74,7 +73,7 @@
     {
       "id": "vpn",
       "name": "AboAdam VPN",
-      "packageName": "com.aboezzat.proxy",
+      "packageName": "io.nekohasekai.sagernet",
       "category": "الشبكات والخصوصية",
       "group": "network",
       "minAndroid": "Android 7.0+",
@@ -100,8 +99,8 @@
       "packageName": "com.aboadam.router",
       "category": "الشبكات والراوتر",
       "group": "network",
-      "minAndroid": "حسب بناء الإصدار",
-      "version": "1.0.4",
+      "minAndroid": "Android 8.0+",
+      "version": "1.0.20",
       "description": "أداة لاكتشاف الراوتر والشبكة المحلية وفتح صفحة الإدارة المتاحة، مع عرض معلومات الاتصال.",
       "features": [
         "اكتشاف البوابة الافتراضية",
@@ -114,7 +113,8 @@
       "color": "#FFB454",
       "secondary": "#B66A2A",
       "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-Router/releases",
-      "repository": "AboAdam-Router"
+      "repository": "AboAdam-Router",
+      "versionCode": 20
     },
     {
       "id": "player",
