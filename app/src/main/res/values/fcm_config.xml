@@ -1,7 +1,7 @@
 <resources>
-    <!-- Fill these four values from the Firebase Android app configuration. -->
-    <string name="fcm_api_key" translatable="false"></string>
-    <string name="fcm_app_id" translatable="false"></string>
-    <string name="fcm_project_id" translatable="false"></string>
-    <string name="fcm_sender_id" translatable="false"></string>
+    <!-- Firebase Android app configuration for AboAdam App Store. -->
+    <string name="fcm_api_key" translatable="false">AIzaSyDO_0wwaBM1Ig-k2bqfwv2fbxcfrnC6ito</string>
+    <string name="fcm_app_id" translatable="false">1:507053954451:android:4587093cf0e85c089a4466</string>
+    <string name="fcm_project_id" translatable="false">aboadam-9a0bb</string>
+    <string name="fcm_sender_id" translatable="false">507053954451</string>
 </resources>
