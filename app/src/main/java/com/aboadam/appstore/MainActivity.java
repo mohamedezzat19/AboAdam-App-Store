@@ -348,193 +348,120 @@ public class MainActivity extends Activity {
     }
 
     private void addAppCard(LinearLayout row,JSONObject app){
-        String name=app.optString("name","AboAdam App");
-        String pkg=app.optString("packageName","");
+        String name=app.optString("name","AboAdam App"),pkg=app.optString("packageName","");
         int accent=Color.parseColor(app.optString("color","#8B7CFF"));
-        PackageInfo installedInfo=packageInfo(pkg);
-        boolean installed=installedInfo!=null;
-
-        LinearLayout card=new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14),dp(14),dp(14),dp(14));
-        card.setBackground(round(Color.argb(235,14,26,52),18));
-        card.setElevation(dp(2));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
-        cp.setMargins(0,0,0,dp(12)); row.addView(card,cp);
-
-        LinearLayout header=new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(header,new LinearLayout.LayoutParams(-1,-2));
-        FrameLayout iconFrame=new FrameLayout(this);
-        iconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},17));
-        ImageView icon=new ImageView(this);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        Drawable actual=installed?installedIcon(pkg):null;
-        int artwork=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
+        PackageInfo installedInfo=packageInfo(pkg); boolean installed=installedInfo!=null;
+        LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(14),dp(14),dp(14),dp(14));
+        card.setBackground(round(Color.argb(235,14,26,52),18));card.setElevation(dp(2));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,0,0,dp(12));row.addView(card,cp);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);card.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        FrameLayout iconFrame=new FrameLayout(this);iconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},17));
+        ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        Drawable actual=installed?installedIcon(pkg):null;int artwork=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
         if(actual!=null){icon.setImageDrawable(actual);icon.setPadding(dp(3),dp(3),dp(3),dp(3));}
         else if(artwork!=0){icon.setImageResource(artwork);icon.setPadding(dp(3),dp(3),dp(3),dp(3));}
         else{TextView glyph=text(app.optString("glyph","✦"),29,white,true);glyph.setGravity(Gravity.CENTER);iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
         if(actual!=null||artwork!=0)iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
         header.addView(iconFrame,new LinearLayout.LayoutParams(dp(66),dp(66)));
-
-        LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(13),0,dp(4),0);
-        header.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(13),0,dp(4),0);header.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         TextView title=text(name,16,white,true);title.setMaxLines(1);info.addView(title);
         TextView category=text(app.optString("category"),11,muted,false);category.setPadding(0,dp(4),0,dp(4));info.addView(category);
-        TextView state=text(installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت",10,
-            installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
-        TextView summary=text(app.optString("description"),11,Color.rgb(190,202,226),false);
-        summary.setMaxLines(2);summary.setEllipsize(android.text.TextUtils.TruncateAt.END);summary.setPadding(0,dp(10),0,dp(9));card.addView(summary);
-        TextView action=text(installed?"جارٍ فحص التحديث…":"تثبيت",14,Color.WHITE,true);
-        action.setGravity(Gravity.CENTER);action.setPadding(dp(12),dp(12),dp(12),dp(12));action.setBackground(round(accent,13));
-        card.addView(action,new LinearLayout.LayoutParams(-1,dp(46)));
+        TextView state=text(installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت",10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
+        TextView summary=text(app.optString("description"),11,Color.rgb(190,202,226),false);summary.setMaxLines(2);
+        summary.setEllipsize(android.text.TextUtils.TruncateAt.END);summary.setPadding(0,dp(10),0,dp(9));card.addView(summary);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);card.addView(actions,new LinearLayout.LayoutParams(-1,dp(46)));
+        TextView primary=text(installed?"فتح":"تثبيت",13,Color.WHITE,true);primary.setGravity(Gravity.CENTER);primary.setBackground(round(accent,12));
+        TextView uninstall=text("إلغاء التثبيت",12,Color.WHITE,true);uninstall.setGravity(Gravity.CENTER);uninstall.setBackground(round(Color.rgb(150,55,68),12));
+        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-1,1);left.setMargins(0,0,dp(6),0);
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);right.setMargins(dp(6),0,0,0);
+        actions.addView(primary,left);actions.addView(uninstall,right);uninstall.setVisibility(installed?View.VISIBLE:View.GONE);
+        final boolean[] updateAvailable={false};
+        primary.setOnClickListener(v->{if(!installed)ReleaseInstaller.checkAndInstall(this,app);else if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);else launch(pkg);});
+        if(installed)ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
+            public void onResult(boolean hasUpdate,String version,long size){
+                updateAvailable[0]=hasUpdate;primary.setText(hasUpdate?"تحديث":"فتح");
+                primary.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),12));
+                state.setText("مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName)+(hasUpdate?" • تحديث متاح":" • أحدث إصدار"));
+            }
+            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");primary.setBackground(round(Color.rgb(69,105,177),12));state.setText("مثبّت • تعذّر التحقق من التحديث");}
+        });
+        installUninstallLongPress(uninstall,pkg,name);
         card.setOnClickListener(v->showDetails(app,installed,false));
-        card.setOnLongClickListener(v->{
-            android.content.ClipData data=android.content.ClipData.newPlainText("app-id",app.optString("id"));
-            if(Build.VERSION.SDK_INT>=24)v.startDragAndDrop(data,new View.DragShadowBuilder(v),null,0);
-            else v.startDrag(data,new View.DragShadowBuilder(v),null,0);
-            return true;
-        });
-
-        final boolean[] updateAvailable={false},checkComplete={!installed},checkFailed={false};
-        final Runnable[] retryCheck={null};
-        retryCheck[0]=()->{
-            checkComplete[0]=false;checkFailed[0]=false;action.setText("جارٍ فحص التحديث…");
-            action.setBackground(round(accent,13));
-            ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
-                public void onResult(boolean hasUpdate,String version,long size){
-                    updateAvailable[0]=hasUpdate;checkComplete[0]=true;checkFailed[0]=false;
-                    action.setText(hasUpdate?"تحديث":"فتح");
-                    action.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
-                    state.setText("مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName)+(hasUpdate?"  •  تحديث متاح":"  •  آخر إصدار"));
-                }
-                public void onError(String message){
-                    checkComplete[0]=true;checkFailed[0]=true;action.setText("إعادة الفحص");
-                    action.setBackground(round(Color.rgb(181,126,54),13));
-                    state.setText("مثبّت • تعذر الفحص: "+message);
-                }
-            });
-        };
-        action.setOnClickListener(v->{
-            if(!installed){ReleaseInstaller.checkAndInstall(this,app);return;}
-            if(!checkComplete[0]){Toast.makeText(this,"جارٍ التحقق من آخر إصدار…",Toast.LENGTH_SHORT).show();return;}
-            if(checkFailed[0]){retryCheck[0].run();return;}
-            if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);else launch(pkg);
-        });
-        if(installed)retryCheck[0].run();
+        card.setOnLongClickListener(v->{android.content.ClipData data=android.content.ClipData.newPlainText("app-id",app.optString("id"));
+            if(Build.VERSION.SDK_INT>=24)v.startDragAndDrop(data,new View.DragShadowBuilder(v),null,0);else v.startDrag(data,new View.DragShadowBuilder(v),null,0);return true;});
     }
 
-    private void showDetails(JSONObject app,boolean installed,boolean ignoredUpdate){
-        String name=app.optString("name");
-        String pkg=app.optString("packageName","");
-        int accent=Color.parseColor(app.optString("color","#8B7CFF"));
-        PackageInfo current=packageInfo(pkg); installed=current!=null;
-        LinearLayout body=new LinearLayout(this); body.setOrientation(1); body.setPadding(dp(17),dp(14),dp(17),dp(12)); body.setBackground(round(Color.rgb(250,251,255),22));
-        LinearLayout appHeader=new LinearLayout(this);appHeader.setGravity(Gravity.CENTER_VERTICAL); appHeader.setPadding(dp(10),dp(10),dp(10),dp(10)); appHeader.setBackground(round(Color.rgb(238,241,251),18));
-        FrameLayout appIconFrame=new FrameLayout(this);
-        appIconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},22));
-        ImageView detailIcon=new ImageView(this);detailIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        Drawable installedDrawable=installedIcon(pkg);
-        int detailResource=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
-        if(installedDrawable!=null){detailIcon.setImageDrawable(installedDrawable);detailIcon.setPadding(dp(4),dp(4),dp(4),dp(4));appIconFrame.addView(detailIcon,new FrameLayout.LayoutParams(-1,-1));}
-        else if(detailResource!=0){detailIcon.setImageResource(detailResource);detailIcon.setPadding(dp(4),dp(4),dp(4),dp(4));appIconFrame.addView(detailIcon,new FrameLayout.LayoutParams(-1,-1));}
-        else{TextView glyph=text(app.optString("glyph","✦"),42,white,true);glyph.setGravity(Gravity.CENTER);appIconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
-        appHeader.addView(appIconFrame,new LinearLayout.LayoutParams(dp(88),dp(88)));
-        LinearLayout appHeaderText=new LinearLayout(this);appHeaderText.setOrientation(1);appHeaderText.setPadding(dp(14),0,0,0);
-        appHeaderText.addView(text(name,19,Color.rgb(37,48,72),true));
-        appHeaderText.addView(text(app.optString("category"),12,Color.rgb(112,123,148),false));
-        appHeader.addView(appHeaderText,new LinearLayout.LayoutParams(0,-2,1));body.addView(appHeader);
-        TextView description=text(app.optString("description"),14,Color.rgb(63,71,91),false);
-        description.setPadding(0,0,0,dp(12)); body.addView(description);
-        addInfo(body,"التصنيف",app.optString("category"));
-        addInfo(body,"الإصدار المثبّت",current==null?"غير مثبت":(current.versionName+" • "+current.versionCode));
-        TextView availableInfo=text("الإصدار المتاح: جارٍ فحص GitHub…",12,Color.rgb(77,87,110),false);
-        availableInfo.setPadding(0,dp(6),0,dp(6));body.addView(availableInfo);
-        addInfo(body,"أقل إصدار أندرويد",app.optString("minAndroid","غير محدد"));
-        addInfo(body,"Package ID",pkg);
-        addInfo(body,"المستودع",app.optString("repository"));
-        LinearLayout links=new LinearLayout(this);links.setGravity(Gravity.CENTER_VERTICAL);
-        links.setPadding(0,dp(8),0,dp(4));
-        TextView releases=chip("صفحة الإصدارات",Color.rgb(76,103,173));
-        TextView repositoryLink=chip("المستودع على GitHub",Color.rgb(79,83,129));
-        LinearLayout.LayoutParams linkA=new LinearLayout.LayoutParams(0,-2,1);linkA.setMargins(0,0,dp(6),0);
-        LinearLayout.LayoutParams linkB=new LinearLayout.LayoutParams(0,-2,1);linkB.setMargins(dp(6),0,0,0);
-        links.addView(releases,linkA);links.addView(repositoryLink,linkB);
-        releases.setOnClickListener(v->openUrl(app.optString("releaseUrl","")));
-        repositoryLink.setOnClickListener(v->openUrl("https://github.com/mohamedezzat19/"+app.optString("repository","")));
-        body.addView(links);
-        TextView features=text("المميزات",14,Color.rgb(43,54,82),true);
-        features.setPadding(0,dp(12),0,dp(6)); body.addView(features);
-        JSONArray items=app.optJSONArray("features");
-        if(items!=null)for(int i=0;i<items.length();i++){
-            TextView line=text("✦  "+items.optString(i),12,Color.rgb(77,87,110),false);
-            line.setPadding(0,dp(3),0,dp(3)); body.addView(line);
-        }
-        final AlertDialog[] detailsDialog={null};
-        TextView hide=text("إخفاء التطبيق من المتجر",12,Color.rgb(103,91,180),true);
-        hide.setPadding(0,dp(16),0,dp(8));body.addView(hide);
-        hide.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("إخفاء التطبيق")
-            .setMessage("سيختفي التطبيق من قائمة المتجر فقط، ولن يتم حذفه من الهاتف. هل تريد المتابعة؟")
-            .setNegativeButton("رجوع",null).setPositiveButton("إخفاء",(confirm,which)->{
-                Set<String> hidden=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
-                hidden.add(app.optString("id"));storePrefs.edit().putStringSet("hidden_apps",hidden).apply();
-                if(detailsDialog[0]!=null)detailsDialog[0].dismiss();
-                renderApps();
-                Toast.makeText(this,"تم إخفاء التطبيق من المتجر فقط.",Toast.LENGTH_SHORT).show();
-            }).show());
-        if(current!=null){
-            TextView uninstall=text("إلغاء تثبيت التطبيق",12,Color.rgb(190,65,75),true);
-            uninstall.setPadding(0,dp(18),0,dp(8));body.addView(uninstall);
-            uninstall.setOnClickListener(v->{
-                new AlertDialog.Builder(this).setTitle("إلغاء تثبيت "+name)
-                    .setMessage("سيطلب أندرويد تأكيد إزالة التطبيق. قد تُحذف بياناته من الجهاز.")
-                    .setNegativeButton("إلغاء",null).setPositiveButton("متابعة",(d,w)->{
-                        try{startActivity(new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+pkg)));}
-                        catch(Exception e){Toast.makeText(this,"تعذر فتح شاشة إلغاء التثبيت.",Toast.LENGTH_SHORT).show();}
-                    }).show();
-            });
-        }
-        ScrollView sc=new ScrollView(this); sc.addView(body);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
-            .setNegativeButton("إغلاق",null).setPositiveButton(installed?"جارٍ فحص الإصدار…":"تثبيت",null).create();
-        detailsDialog[0]=dialog;
-        final boolean[] updateAvailable={false},checked={false},checkFailed={false};
-        final Runnable[] checkNow={null};
-        dialog.setOnShowListener(d->{
-            android.widget.Button primary=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            primary.setTextColor(accent);
-            primary.setOnClickListener(v->{
-                if(!checked[0]&&packageInfo(pkg)!=null){Toast.makeText(this,"انتظر انتهاء فحص الإصدار.",Toast.LENGTH_SHORT).show();return;}
-                if(checkFailed[0]){checkNow[0].run();return;}
-                if(packageInfo(pkg)!=null&&!updateAvailable[0])launch(pkg);
-                else ReleaseInstaller.checkAndInstall(this,app);
-                dialog.dismiss();
-            });
-            if(dialog.getWindow()!=null){dialog.getWindow().setLayout(-1,-1);dialog.getWindow().setBackgroundDrawable(round(Color.rgb(250,251,255),22));}
+    private void installUninstallLongPress(TextView button,String pkg,String appName){
+        button.setOnClickListener(v->Toast.makeText(this,"اضغط مطولًا على زر «إلغاء التثبيت» للمتابعة.",Toast.LENGTH_SHORT).show());
+        button.setOnLongClickListener(v->{
+            new AlertDialog.Builder(this).setTitle("تأكيد إلغاء التثبيت")
+                .setMessage("هل تريد إلغاء تثبيت تطبيق "+appName+"؟ قد يؤدي ذلك إلى حذف بيانات التطبيق من هذا الجهاز.")
+                .setNegativeButton("لا، رجوع",null)
+                .setPositiveButton("نعم، إلغاء التثبيت",(d,w)->{try{startActivity(new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+pkg)));}
+                    catch(Exception e){Toast.makeText(this,"تعذّر فتح شاشة إلغاء التثبيت.",Toast.LENGTH_SHORT).show();}})
+                .show();return true;
         });
-        dialog.show();
-        android.widget.Button primary=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        if(!installed){checked[0]=true;primary.setText("تثبيت");}
-        else{
-            checkNow[0]=()->{
-                checked[0]=false;checkFailed[0]=false;
-                availableInfo.setText("الإصدار المتاح: جارٍ فحص GitHub…");
-                if(dialog.isShowing())primary.setText("جارٍ الفحص…");
-                ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
-                    public void onResult(boolean hasUpdate,String version,long size){
-                        updateAvailable[0]=hasUpdate;checked[0]=true;checkFailed[0]=false;
-                        availableInfo.setText("الإصدار المتاح: "+version+" • "+(size>0?String.format(Locale.US,"%.1f MB",size/1048576d):"الحجم غير محدد"));
-                        if(dialog.isShowing())primary.setText(hasUpdate?"تحديث":"فتح");
-                    }
-                    public void onError(String message){
-                        checked[0]=true;checkFailed[0]=true;
-                        availableInfo.setText("الإصدار المتاح: تعذر التحقق — "+message);
-                        if(dialog.isShowing())primary.setText("إعادة الفحص");
-                    }
-                });
-            };
-            checkNow[0].run();
-        }
+    }
+
+    private void showDetails(JSONObject app,boolean ignoredInstalled,boolean ignoredUpdate){
+        String name=app.optString("name","تطبيق AboAdam"),pkg=app.optString("packageName","");
+        int accent=Color.parseColor(app.optString("color","#8B7CFF"));
+        PackageInfo current=packageInfo(pkg);boolean installed=current!=null;
+        LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(18),dp(18),dp(18),dp(16));
+        body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setBackground(round(Color.rgb(248,250,255),22));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(12),dp(12),dp(12),dp(12));
+        header.setBackground(round(Color.rgb(235,239,250),18));
+        FrameLayout iconFrame=new FrameLayout(this);iconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},20));
+        ImageView appIcon=new ImageView(this);appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        Drawable installedDrawable=installedIcon(pkg);int iconRes=getResources().getIdentifier(app.optString("icon"),"drawable",getPackageName());
+        if(installedDrawable!=null){appIcon.setImageDrawable(installedDrawable);appIcon.setPadding(dp(4),dp(4),dp(4),dp(4));iconFrame.addView(appIcon,new FrameLayout.LayoutParams(-1,-1));}
+        else if(iconRes!=0){appIcon.setImageResource(iconRes);appIcon.setPadding(dp(4),dp(4),dp(4),dp(4));iconFrame.addView(appIcon,new FrameLayout.LayoutParams(-1,-1));}
+        else{TextView glyph=text(app.optString("glyph","✦"),38,white,true);glyph.setGravity(Gravity.CENTER);iconFrame.addView(glyph,new FrameLayout.LayoutParams(-1,-1));}
+        header.addView(iconFrame,new LinearLayout.LayoutParams(dp(76),dp(76)));
+        LinearLayout heading=new LinearLayout(this);heading.setOrientation(1);heading.setPadding(dp(13),0,0,0);
+        heading.addView(text(name,19,Color.rgb(35,46,72),true));
+        TextView category=text(app.optString("category","تطبيق"),12,Color.rgb(105,117,145),false);category.setPadding(0,dp(5),0,0);heading.addView(category);
+        TextView status=text(installed?"مثبّت على هذا الجهاز":"غير مثبّت",12,installed?Color.rgb(29,139,103):Color.rgb(91,105,137),true);
+        status.setPadding(0,dp(7),0,0);heading.addView(status);header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));body.addView(header);
+        TextView description=text(app.optString("description",""),14,Color.rgb(57,67,91),false);description.setLineSpacing(dp(3),1f);
+        description.setPadding(dp(3),dp(15),dp(3),dp(14));body.addView(description);
+        TextView detailsTitle=text("معلومات التطبيق",14,Color.rgb(37,49,76),true);detailsTitle.setPadding(0,dp(5),0,dp(7));body.addView(detailsTitle);
+        addInfo(body,"الإصدار المثبّت",current==null?"غير مثبت":((current.versionName==null?"":current.versionName)+" • "+current.versionCode));
+        TextView available=text("الإصدار المتاح: جارٍ التحقق…",12,Color.rgb(75,87,112),false);available.setPadding(0,dp(7),0,dp(7));body.addView(available);
+        addInfo(body,"إصدار أندرويد الأدنى",app.optString("minAndroid","غير محدد"));
+        addInfo(body,"معرّف التطبيق",pkg);addInfo(body,"المستودع",app.optString("repository",""));
+        TextView featuresTitle=text("مميزات التطبيق",14,Color.rgb(37,49,76),true);featuresTitle.setPadding(0,dp(15),0,dp(6));body.addView(featuresTitle);
+        JSONArray features=app.optJSONArray("features");
+        if(features!=null&&features.length()>0){for(int i=0;i<features.length();i++){
+            TextView feature=text("•  "+features.optString(i),12,Color.rgb(66,77,101),false);feature.setPadding(dp(4),dp(4),dp(4),dp(4));body.addView(feature);
+        }}else body.addView(text("لا توجد تفاصيل إضافية حاليًا.",12,Color.rgb(115,124,145),false));
+        LinearLayout links=new LinearLayout(this);links.setGravity(Gravity.CENTER_VERTICAL);links.setPadding(0,dp(16),0,dp(12));
+        TextView releases=chip("صفحة الإصدارات",Color.rgb(76,103,173)),repositoryLink=chip("مستودع GitHub",Color.rgb(79,83,129));
+        LinearLayout.LayoutParams link1=new LinearLayout.LayoutParams(0,-2,1);link1.setMargins(0,0,dp(5),0);
+        LinearLayout.LayoutParams link2=new LinearLayout.LayoutParams(0,-2,1);link2.setMargins(dp(5),0,0,0);
+        links.addView(releases,link1);links.addView(repositoryLink,link2);
+        releases.setOnClickListener(v->openUrl(app.optString("releaseUrl","")));
+        repositoryLink.setOnClickListener(v->openUrl("https://github.com/mohamedezzat19/"+app.optString("repository","")));body.addView(links);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setPadding(0,dp(8),0,0);
+        TextView primary=text(installed?"فتح":"تثبيت",14,Color.WHITE,true);primary.setGravity(Gravity.CENTER);primary.setBackground(round(accent,13));
+        TextView uninstall=text("إلغاء التثبيت",13,Color.WHITE,true);uninstall.setGravity(Gravity.CENTER);uninstall.setBackground(round(Color.rgb(150,55,68),13));
+        LinearLayout.LayoutParams primaryLp=new LinearLayout.LayoutParams(0,dp(48),1);primaryLp.setMargins(0,0,dp(6),0);
+        LinearLayout.LayoutParams uninstallLp=new LinearLayout.LayoutParams(0,dp(48),1);uninstallLp.setMargins(dp(6),0,0,0);
+        actions.addView(primary,primaryLp);actions.addView(uninstall,uninstallLp);uninstall.setVisibility(installed?View.VISIBLE:View.GONE);body.addView(actions);
+        final boolean[] updateAvailable={false};
+        primary.setOnClickListener(v->{if(!installed)ReleaseInstaller.checkAndInstall(this,app);else if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);else launch(pkg);});
+        installUninstallLongPress(uninstall,pkg,name);
+        if(installed)ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
+            public void onResult(boolean hasUpdate,String version,long size){
+                updateAvailable[0]=hasUpdate;primary.setText(hasUpdate?"تحديث":"فتح");
+                primary.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
+                available.setText("الإصدار المتاح: "+version+(size>0?" • "+String.format(Locale.US,"%.1f MB",size/1048576d):""));
+            }
+            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");available.setText("تعذّر التحقق من الإصدار المتاح حاليًا.");}
+        });else available.setText("الإصدار المتاح: سيتم التحقق عند اختيار التثبيت.");
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setClipToPadding(false);scroll.addView(body);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("تفاصيل التطبيق").setView(scroll).setNegativeButton("إغلاق",null).create();
+        dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.88f));dialog.getWindow().setBackgroundDrawable(round(Color.rgb(248,250,255),22));}
     }
 
     private void addInfo(LinearLayout parent,String label,String value){
