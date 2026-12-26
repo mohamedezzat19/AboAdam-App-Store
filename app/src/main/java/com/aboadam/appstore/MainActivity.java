@@ -305,11 +305,14 @@ public class MainActivity extends Activity {
         card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         TextView title=text(name,15,white,true);title.setMaxLines(1);info.addView(title);
         TextView category=text(app.optString("category"),11,muted,false);
-        category.setPadding(0,dp(4),0,dp(4));info.addView(category);
+        category.setPadding(0,dp(4),0,dp(3));info.addView(category);
+        TextView summary=text(app.optString("description"),10,Color.rgb(190,202,226),false);
+        summary.setMaxLines(2);summary.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(summary);
         String installedText=installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت";
         TextView state=text(installedText,10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);
         info.addView(state);
-        TextView action=text("عرض",11,white,true);action.setGravity(Gravity.CENTER);
+        TextView action=text("التفاصيل",11,white,true);action.setGravity(Gravity.CENTER);
         action.setPadding(dp(14),dp(10),dp(14),dp(10));action.setBackground(round((accent&0x00FFFFFF)|(95<<24),30));
         card.addView(action);
         View.OnClickListener click=v->showDetails(app,installed,update);
@@ -327,8 +330,8 @@ public class MainActivity extends Activity {
         String pkg=app.optString("packageName","");
         int accent=Color.parseColor(app.optString("color","#8B7CFF"));
         PackageInfo current=packageInfo(pkg); installed=current!=null;
-        LinearLayout body=new LinearLayout(this); body.setOrientation(1); body.setPadding(dp(19),dp(12),dp(19),dp(8));
-        LinearLayout appHeader=new LinearLayout(this);appHeader.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout body=new LinearLayout(this); body.setOrientation(1); body.setPadding(dp(17),dp(14),dp(17),dp(12)); body.setBackground(round(Color.rgb(250,251,255),22));
+        LinearLayout appHeader=new LinearLayout(this);appHeader.setGravity(Gravity.CENTER_VERTICAL); appHeader.setPadding(dp(10),dp(10),dp(10),dp(10)); appHeader.setBackground(round(Color.rgb(238,241,251),18));
         FrameLayout appIconFrame=new FrameLayout(this);
         appIconFrame.setBackground(gradient(new int[]{accent,blend(accent,Color.rgb(27,37,76))},22));
         ImageView detailIcon=new ImageView(this);detailIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -361,13 +364,15 @@ public class MainActivity extends Activity {
         final AlertDialog[] detailsDialog={null};
         TextView hide=text("إخفاء التطبيق من المتجر",12,Color.rgb(103,91,180),true);
         hide.setPadding(0,dp(16),0,dp(8));body.addView(hide);
-        hide.setOnClickListener(v->{
-            Set<String> hidden=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
-            hidden.add(app.optString("id"));storePrefs.edit().putStringSet("hidden_apps",hidden).apply();
-            if(detailsDialog[0]!=null)detailsDialog[0].dismiss();
-            renderApps();
-            Toast.makeText(this,"تم إخفاء التطبيق من المتجر فقط.",Toast.LENGTH_SHORT).show();
-        });
+        hide.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("إخفاء التطبيق")
+            .setMessage("سيختفي التطبيق من قائمة المتجر فقط، ولن يتم حذفه من الهاتف. هل تريد المتابعة؟")
+            .setNegativeButton("رجوع",null).setPositiveButton("إخفاء",(confirm,which)->{
+                Set<String> hidden=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
+                hidden.add(app.optString("id"));storePrefs.edit().putStringSet("hidden_apps",hidden).apply();
+                if(detailsDialog[0]!=null)detailsDialog[0].dismiss();
+                renderApps();
+                Toast.makeText(this,"تم إخفاء التطبيق من المتجر فقط.",Toast.LENGTH_SHORT).show();
+            }).show());
         if(current!=null){
             TextView uninstall=text("إلغاء تثبيت التطبيق",12,Color.rgb(190,65,75),true);
             uninstall.setPadding(0,dp(18),0,dp(8));body.addView(uninstall);
@@ -384,7 +389,6 @@ public class MainActivity extends Activity {
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
             .setNegativeButton("إغلاق",null).setPositiveButton(installed?"جارٍ فحص الإصدار…":"تثبيت",null).create();
         detailsDialog[0]=dialog;
-        detailsDialog[0]=dialog;
         final boolean[] updateAvailable={false};
         final boolean[] checked={false};
         dialog.setOnShowListener(d->{
@@ -396,7 +400,7 @@ public class MainActivity extends Activity {
                 else ReleaseInstaller.checkAndInstall(this,app);
                 dialog.dismiss();
             });
-            if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
+            if(dialog.getWindow()!=null){dialog.getWindow().setLayout(-1,-1);dialog.getWindow().setBackgroundDrawable(round(Color.rgb(250,251,255),22));}
         });
         dialog.show();
         if(!installed){checked[0]=true;dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("تثبيت");}
