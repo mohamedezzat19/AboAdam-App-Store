@@ -104,7 +104,7 @@ public final class DownloadService extends Service {
             cancel.putExtra("file",apkFile.getAbsolutePath());
             PendingIntent delete=PendingIntent.getActivity(this,7303,cancel,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder b=base(appName+" — اكتمل التنزيل","الملف جاهز. اضغط تثبيت عندما تكون مستعدًا.")
-                    .setProgress(0,0,false).setOngoing(false).setAutoCancel(false)
+                    .setProgress(0,0,false).setOngoing(true).setAutoCancel(false)
                     .addAction(android.R.drawable.ic_menu_view,"تثبيت",install)
                     .addAction(android.R.drawable.ic_menu_delete,"إلغاء وحذف",delete)
                     .setContentIntent(install);
