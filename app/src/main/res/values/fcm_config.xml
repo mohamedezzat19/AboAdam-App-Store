@@ -1,0 +1,7 @@
+<resources>
+    <!-- Fill these four values from the Firebase Android app configuration. -->
+    <string name="fcm_api_key" translatable="false"></string>
+    <string name="fcm_app_id" translatable="false"></string>
+    <string name="fcm_project_id" translatable="false"></string>
+    <string name="fcm_sender_id" translatable="false"></string>
+</resources>
