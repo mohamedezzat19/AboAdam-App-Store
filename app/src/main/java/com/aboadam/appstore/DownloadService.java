@@ -1,0 +1,147 @@
+package com.aboadam.appstore;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.net.Uri;
+import android.os.*;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.FileProvider;
+import org.json.JSONObject;
+import java.io.*;
+import java.net.*;
+import java.security.MessageDigest;
+import java.util.Locale;
+
+public final class DownloadService extends Service {
+    static final String ACTION_START="com.aboadam.appstore.DOWNLOAD_START";
+    static final String ACTION_CANCEL="com.aboadam.appstore.DOWNLOAD_CANCEL";
+    static final String CHANNEL="app_downloads";
+    static final int NOTIFICATION_ID=7301;
+    private volatile boolean cancelled=false;
+    private Thread worker;
+    private File apkFile;
+    private String appName="تطبيق AboAdam";
+    private String packageName="", digest="";
+    private long expectedSize=-1;
+    private String url="", repository="";
+    private int lastProgress=-1;
+
+    @Override public void onCreate(){super.onCreate();createChannel();}
+    @Override public int onStartCommand(Intent intent,int flags,int startId){
+        if(intent==null)return START_NOT_STICKY;
+        String action=intent.getAction();
+        if(ACTION_CANCEL.equals(action)){cancelled=true;if(worker!=null)worker.interrupt();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return START_NOT_STICKY;}
+        if(ACTION_START.equals(action)){
+            url=intent.getStringExtra("url"); repository=intent.getStringExtra("repository");
+            packageName=intent.getStringExtra("package"); appName=intent.getStringExtra("name");
+            expectedSize=intent.getLongExtra("size",-1); digest=intent.getStringExtra("digest");
+            if(url==null||!url.startsWith("https://github.com/")||packageName==null||repository==null){stopSelf();return START_NOT_STICKY;}
+            File dir=new File(getExternalFilesDir(null),"apk");
+            if(!dir.exists())dir.mkdirs();
+            apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
+            startForeground(NOTIFICATION_ID,buildNotification("جارٍ تجهيز التنزيل",0,true,false));
+            if(worker==null||!worker.isAlive()){cancelled=false;worker=new Thread(this::downloadAndVerify,"AboAdam-APK-Download");worker.start();}
+        }
+        return START_NOT_STICKY;
+    }
+    private void downloadAndVerify(){
+        File part=new File(apkFile.getAbsolutePath()+".part");
+        try{
+            long existing=part.exists()?part.length():0;
+            HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+            c.setConnectTimeout(20000);c.setReadTimeout(45000);c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent","AboAdam-App-Store");
+            if(existing>0)c.setRequestProperty("Range","bytes="+existing+"-");
+            int code=c.getResponseCode();
+            boolean append=existing>0&&code==206;
+            if(existing>0&&!append){existing=0;if(part.exists())part.delete();}
+            long total=expectedSize>0?expectedSize:(c.getContentLengthLong()>0?existing+c.getContentLengthLong():-1);
+            try(InputStream in=c.getInputStream();RandomAccessFile out=new RandomAccessFile(part,"rw")){
+                if(!append)out.setLength(0);else out.seek(existing);
+                byte[] buf=new byte[65536];int n;long done=existing;
+                while((n=in.read(buf))!=-1){
+                    if(cancelled||Thread.currentThread().isInterrupted())throw new InterruptedException("تم إلغاء التنزيل");
+                    done+=n;if(done>250L*1024*1024)throw new IOException("حجم APK أكبر من الحد المسموح.");
+                    out.write(buf,0,n);
+                    int p=total>0?(int)Math.min(99,(done*100)/total):-1;
+                    if(p!=lastProgress&&(p<0||p%2==0)){lastProgress=p;updateProgress(done,total,p);}
+                }
+            }finally{c.disconnect();}
+            if(expectedSize>0&&part.length()!=expectedSize)throw new IOException("التنزيل غير مكتمل؛ سيُستكمل عند إعادة المحاولة.");
+            if(digest!=null&&digest.startsWith("sha256:")){
+                String actual=sha256(part);
+                if(!actual.equalsIgnoreCase(digest.substring(7)))throw new IOException("فشل التحقق من SHA-256؛ تم رفض الملف.");
+            }
+            PackageInfo archive=archiveInfo(part.getAbsolutePath());
+            if(archive==null||!packageName.equals(archive.packageName))throw new IOException("ملف APK لا يطابق Package ID المسجل.");
+            if(apkFile.exists())apkFile.delete();
+            if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
+            boolean same=true,installed=false;
+            PackageInfo current=installedInfo(packageName);
+            if(current!=null){installed=true;same=sameSigner(current,archive);}
+            Intent done=new Intent(this,DownloadActionActivity.class);
+            done.setAction(DownloadActionActivity.ACTION_INSTALL);
+            done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
+            done.putExtra("name",appName);done.putExtra("signature_mismatch",installed&&!same);
+            done.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent install=PendingIntent.getActivity(this,7302,done,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            Intent cancel=new Intent(this,DownloadActionActivity.class);cancel.setAction(DownloadActionActivity.ACTION_DELETE);
+            cancel.putExtra("file",apkFile.getAbsolutePath());
+            PendingIntent delete=PendingIntent.getActivity(this,7303,cancel,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder b=base(appName+" — اكتمل التنزيل","الملف جاهز. اضغط تثبيت عندما تكون مستعدًا.")
+                    .setProgress(0,0,false).setOngoing(false).setAutoCancel(false)
+                    .addAction(android.R.drawable.ic_menu_view,"تثبيت",install)
+                    .addAction(android.R.drawable.ic_menu_delete,"إلغاء وحذف",delete)
+                    .setContentIntent(install);
+            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
+            stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
+        }catch(InterruptedException e){if(part.exists())part.delete();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+        catch(Exception e){
+            String msg=e.getMessage()==null?"تعذر تنزيل التحديث":e.getMessage();
+            Intent retry=new Intent(this,DownloadActionActivity.class);retry.setAction(DownloadActionActivity.ACTION_RETRY);
+            retry.putExtra("repository",repository);retry.putExtra("name",appName);
+            PendingIntent pi=PendingIntent.getActivity(this,7304,retry,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder b=base(appName+" — تعذر التنزيل",msg).setOngoing(false).setAutoCancel(false)
+                    .addAction(android.R.drawable.ic_popup_sync,"إعادة المحاولة",pi);
+            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
+            stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
+        }
+    }
+    private void updateProgress(long done,long total,int progress){
+        String detail=total>0?String.format(Locale.US,"%s / %s • %d%%",human(done),human(total),progress):human(done)+" تم تنزيله";
+        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,buildNotification(appName,progress,true,true,detail));
+    }
+    private Notification buildNotification(String title,int p,boolean ongoing,boolean progress){return buildNotification(title,p,ongoing,progress,"");}
+    private Notification buildNotification(String title,int p,boolean ongoing,boolean progress,String detail){
+        Intent cancel=new Intent(this,DownloadActionActivity.class);cancel.setAction(DownloadActionActivity.ACTION_CANCEL);
+        PendingIntent pi=PendingIntent.getActivity(this,7305,cancel,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder b=base(title,detail.isEmpty()?"جارٍ تنزيل ملف التحديث":detail)
+                .setOngoing(ongoing).setAutoCancel(false);
+        if(progress)b.setProgress(100,Math.max(0,p),p<0);
+        b.addAction(android.R.drawable.ic_menu_close_clear_cancel,"إلغاء",pi);
+        return b.build();
+    }
+    private NotificationCompat.Builder base(String title,String text){
+        return new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle(title).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_PROGRESS);
+    }
+    private void createChannel(){if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"تنزيلات المتجر",NotificationManager.IMPORTANCE_LOW);c.setDescription("تقدم تنزيل التطبيقات وإشعارات التثبيت");getSystemService(NotificationManager.class).createNotificationChannel(c);}}
+    private static String human(long n){if(n<1024)return n+" B";if(n<1048576)return String.format(Locale.US,"%.1f KB",n/1024d);return String.format(Locale.US,"%.1f MB",n/1048576d);}
+    private static String sha256(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte b:d.digest())s.append(String.format(Locale.ROOT,"%02x",b&255));return s.toString();}
+    @SuppressWarnings("deprecation") private PackageInfo archiveInfo(String path){PackageManager p=getPackageManager();int f=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;return Build.VERSION.SDK_INT>=33?p.getPackageArchiveInfo(path,PackageManager.PackageInfoFlags.of(f)):p.getPackageArchiveInfo(path,f);}
+    @SuppressWarnings("deprecation") private PackageInfo installedInfo(String pkg){try{PackageManager p=getPackageManager();int f=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;return Build.VERSION.SDK_INT>=33?p.getPackageInfo(pkg,PackageManager.PackageInfoFlags.of(f)):p.getPackageInfo(pkg,f);}catch(Exception e){return null;}}
+    private boolean sameSigner(PackageInfo a,PackageInfo b)throws Exception{
+        android.content.pm.Signature[] x,y;
+        if(Build.VERSION.SDK_INT>=28){if(a.signingInfo==null||b.signingInfo==null)return false;x=a.signingInfo.getApkContentsSigners();y=b.signingInfo.getApkContentsSigners();}
+        else{x=a.signatures;y=b.signatures;}
+        if(x==null||y==null||x.length!=y.length)return false;
+        String[] sx=new String[x.length],sy=new String[y.length];
+        for(int i=0;i<x.length;i++){sx[i]=sha(x[i].toByteArray());sy[i]=sha(y[i].toByteArray());}
+        java.util.Arrays.sort(sx);java.util.Arrays.sort(sy);return java.util.Arrays.equals(sx,sy);
+    }
+    private String sha(byte[] b)throws Exception{byte[] d=MessageDigest.getInstance("SHA-256").digest(b);StringBuilder s=new StringBuilder();for(byte x:d)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
+    @Override public IBinder onBind(Intent i){return null;}
+}
