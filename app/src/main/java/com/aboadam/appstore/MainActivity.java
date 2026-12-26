@@ -35,7 +35,9 @@ public class MainActivity extends Activity {
     private LinearLayout grid;
     private EditText search;
     private String selectedGroup="all";
+    private String selectedInstallFilter="installed";
     private TextView[] filterViews;
+    private TextView[] installFilterViews;
     private android.content.SharedPreferences storePrefs;
 
     @Override public void onCreate(Bundle state) {
@@ -145,6 +147,25 @@ public class MainActivity extends Activity {
         }
         filtersScroll.addView(filters); content.addView(filtersScroll);
 
+        HorizontalScrollView installScroll=new HorizontalScrollView(this);
+        installScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout installFilters=new LinearLayout(this);
+        installFilters.setGravity(Gravity.CENTER_VERTICAL);
+        installFilters.setPadding(0,0,0,dp(14));
+        String[] installLabels={"المثبتة","غير المثبتة","الكل"};
+        String[] installValues={"installed","not_installed","all"};
+        installFilterViews=new TextView[installLabels.length];
+        for(int i=0;i<installLabels.length;i++){
+            final String value=installValues[i];
+            TextView f=chip(installLabels[i],value.equals(selectedInstallFilter)?Color.rgb(36,157,111):Color.argb(65,116,135,183));
+            LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-2,-2);
+            fp.setMargins(0,0,dp(8),0);
+            installFilters.addView(f,fp);installFilterViews[i]=f;
+            f.setOnClickListener(v->{selectedInstallFilter=value;updateInstallFilters();renderApps();});
+        }
+        installScroll.addView(installFilters);content.addView(installScroll);
+        updateInstallFilters();
+
         LinearLayout section=new LinearLayout(this);
         section.setGravity(Gravity.CENTER_VERTICAL);
         TextView sectionTitle=text("استكشف التطبيقات",19,white,true);
@@ -196,16 +217,27 @@ public class MainActivity extends Activity {
         grid.removeAllViews();
         String q=search==null?"":search.getText().toString().trim().toLowerCase(Locale.ROOT);
         List<JSONObject> visible=new ArrayList<>();
+        int installedCount=0,notInstalledCount=0;
         for(int i=0;i<apps.length();i++){
             JSONObject app=apps.optJSONObject(i); if(app==null)continue;
+            String pkg=app.optString("packageName","");
+            String minAndroid=app.optString("minAndroid","");
+            String repository=app.optString("repository","");
+            if(pkg.isEmpty()||repository.isEmpty()||!minAndroid.toLowerCase(Locale.ROOT).startsWith("android"))continue;
             if(!"all".equals(selectedGroup)&&!selectedGroup.equals(app.optString("group")))continue;
-            String hay=(app.optString("name")+" "+app.optString("description")+" "+app.optString("category")+" "+app.optString("packageName")).toLowerCase(Locale.ROOT);
+            boolean isInstalled=packageInfo(pkg)!=null;
+            if(isInstalled)installedCount++;else notInstalledCount++;
+            if("installed".equals(selectedInstallFilter)&&!isInstalled)continue;
+            if("not_installed".equals(selectedInstallFilter)&&isInstalled)continue;
+            String hay=(app.optString("name")+" "+app.optString("description")+" "+app.optString("category")+" "+pkg).toLowerCase(Locale.ROOT);
             if(!q.isEmpty()&&!hay.contains(q))continue;
             visible.add(app);
         }
+        updateInstallFilterLabels(installedCount,notInstalledCount);
         if(visible.isEmpty()){
-            TextView empty=text("مفيش تطبيقات مطابقة للبحث.",13,muted,false);
-            empty.setGravity(Gravity.CENTER); empty.setPadding(0,dp(30),0,dp(30)); grid.addView(empty); return;
+            String message="installed".equals(selectedInstallFilter)?"مفيش تطبيقات مثبتة في التصنيف ده. اختار «غير المثبتة» لعرض التطبيقات المتاحة.":"not_installed".equals(selectedInstallFilter)?"كل تطبيقات التصنيف ده مثبتة بالفعل.":"مفيش تطبيقات مطابقة للبحث.";
+            TextView empty=text(message,13,muted,false);
+            empty.setGravity(Gravity.CENTER); empty.setPadding(dp(12),dp(30),dp(12),dp(30)); grid.addView(empty); return;
         }
         String order=storePrefs.getString("app_order","");
         if(!order.isEmpty()){
@@ -225,6 +257,23 @@ public class MainActivity extends Activity {
             TextView empty=text("كل التطبيقات مخفية في هذا القسم. يمكنك إظهارها من الإعدادات.",13,muted,false);
             empty.setGravity(Gravity.CENTER);empty.setPadding(0,dp(30),0,dp(30));grid.addView(empty);
         }
+    }
+
+    private void updateInstallFilters(){
+        if(installFilterViews==null)return;
+        String[] values={"installed","not_installed","all"};
+        for(int i=0;i<installFilterViews.length;i++){
+            boolean active=values[i].equals(selectedInstallFilter);
+            installFilterViews[i].setBackground(round(active?Color.rgb(36,157,111):Color.argb(65,116,135,183),30));
+            installFilterViews[i].setTextColor(active?white:muted);
+        }
+    }
+
+    private void updateInstallFilterLabels(int installed,int notInstalled){
+        if(installFilterViews==null)return;
+        installFilterViews[0].setText("المثبتة ("+installed+")");
+        installFilterViews[1].setText("غير المثبتة ("+notInstalled+")");
+        installFilterViews[2].setText("الكل ("+(installed+notInstalled)+")");
     }
 
     private int orderIndex(String[] ids,String id){
@@ -336,8 +385,7 @@ public class MainActivity extends Activity {
         card.addView(action,new LinearLayout.LayoutParams(-1,dp(46)));
 
         View.OnClickListener details=v->showDetails(app,installed,false);
-        header.setOnClickListener(details);
-        summary.setOnClickListener(details);
+        card.setOnClickListener(details);
         card.setOnLongClickListener(v->{
             android.content.ClipData data=android.content.ClipData.newPlainText("app-id",app.optString("id"));
             if(Build.VERSION.SDK_INT>=24)v.startDragAndDrop(data,new View.DragShadowBuilder(v),null,0);
