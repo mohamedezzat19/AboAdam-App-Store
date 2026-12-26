@@ -39,7 +39,7 @@ public final class DownloadService extends Service {
             url=p.getString("url",null);repository=p.getString("repository",null);packageName=p.getString("package",null);
             appName=p.getString("name","تطبيق AboAdam");expectedSize=p.getLong("size",-1);digest=p.getString("digest","");
             if(url==null||repository==null||packageName==null){stopSelf();return START_NOT_STICKY;}
-            File dir=new File(getExternalFilesDir(null),"apk");if(!dir.exists())dir.mkdirs();
+            File dir=new File(getFilesDir(),"apk");if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
             startForeground(NOTIFICATION_ID,buildNotification("استكمال تنزيل "+appName,0,true,false));
             if(worker==null||!worker.isAlive()){cancelled=false;worker=new Thread(this::downloadAndVerify,"AboAdam-APK-Resume");worker.start();}
