@@ -246,7 +246,9 @@ public class MainActivity extends Activity {
             }
             if(!source.isEmpty()&&!destination.isEmpty()&&!source.equals(destination)){
                 ArrayList<String> ids=new ArrayList<>();
-                for(int i=0;i<apps.length();i++){JSONObject a=apps.optJSONObject(i);if(a!=null)ids.add(a.optString("id"));}
+                String saved=storePrefs.getString("app_order","");
+                if(!saved.isEmpty())for(String id:saved.split(","))if(!id.isEmpty()&&!ids.contains(id))ids.add(id);
+                for(int i=0;i<apps.length();i++){JSONObject a=apps.optJSONObject(i);if(a!=null&&!ids.contains(a.optString("id")))ids.add(a.optString("id"));}
                 ids.remove(source);
                 int at=ids.indexOf(destination);if(at<0)ids.add(source);else ids.add(at,source);
                 storePrefs.edit().putString("app_order",android.text.TextUtils.join(",",ids)).apply();
