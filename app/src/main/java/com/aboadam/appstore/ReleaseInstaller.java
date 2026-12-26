@@ -50,7 +50,10 @@ final class ReleaseInstaller {
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
         if(m.find())try{return Long.parseLong(m.group(1))>installed.versionCode;}catch(Exception ignored){}
         String current=installed.versionName==null?"":installed.versionName;
-        int[] a=versionParts(tag),b=versionParts(current);
+        int[] a=versionParts(tag);
+        if(a==null)a=versionParts(release.optString("name",""));
+        if(a==null)a=versionParts(body);
+        int[] b=versionParts(current);
         if(a==null||b==null)return false;
         for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y;}
         return false;
