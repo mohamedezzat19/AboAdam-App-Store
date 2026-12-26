@@ -4,7 +4,7 @@ compatibility_date = "2026-12-26"
 
 [[kv_namespaces]]
 binding = "PUSH_STATE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "105632ef548b40f192d779da5d674858"
 
 [triggers]
 crons = ["* * * * *"]
