@@ -132,8 +132,8 @@ final class ReleaseInstaller {
 
     @SuppressWarnings("deprecation")
     private static PackageInfo archiveInfo(PackageManager pm, String path) {
-        if (Build.VERSION.SDK_INT >= 33)
-            int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        int flags = Build.VERSION.SDK_INT >= 28
+                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         if (Build.VERSION.SDK_INT >= 33)
             return pm.getPackageArchiveInfo(path, PackageManager.PackageInfoFlags.of(flags));
         return pm.getPackageArchiveInfo(path, flags);
@@ -142,8 +142,8 @@ final class ReleaseInstaller {
     @SuppressWarnings("deprecation")
     private static PackageInfo installedInfo(PackageManager pm, String pkg) {
         try {
-            if (Build.VERSION.SDK_INT >= 33)
-                int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
             if (Build.VERSION.SDK_INT >= 33)
                 return pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags));
             return pm.getPackageInfo(pkg, flags);
