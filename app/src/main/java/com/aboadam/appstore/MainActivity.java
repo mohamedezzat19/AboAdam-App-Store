@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
         buildScreen();
     }
 
+    @Override protected void onResume(){super.onResume();if(grid!=null)renderApps();}
+
     private void loadCatalog() {
         try (InputStream in=getAssets().open("apps.json"); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
             byte[] b=new byte[4096]; int n;
