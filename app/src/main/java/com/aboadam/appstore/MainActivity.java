@@ -354,6 +354,16 @@ public class MainActivity extends Activity {
         addInfo(body,"أقل إصدار أندرويد",app.optString("minAndroid","غير محدد"));
         addInfo(body,"Package ID",pkg);
         addInfo(body,"المستودع",app.optString("repository"));
+        LinearLayout links=new LinearLayout(this);links.setGravity(Gravity.CENTER_VERTICAL);
+        links.setPadding(0,dp(8),0,dp(4));
+        TextView releases=chip("صفحة الإصدارات",Color.rgb(76,103,173));
+        TextView repositoryLink=chip("المستودع على GitHub",Color.rgb(79,83,129));
+        LinearLayout.LayoutParams linkA=new LinearLayout.LayoutParams(0,-2,1);linkA.setMargins(0,0,dp(6),0);
+        LinearLayout.LayoutParams linkB=new LinearLayout.LayoutParams(0,-2,1);linkB.setMargins(dp(6),0,0,0);
+        links.addView(releases,linkA);links.addView(repositoryLink,linkB);
+        releases.setOnClickListener(v->openUrl(app.optString("releaseUrl","")));
+        repositoryLink.setOnClickListener(v->openUrl("https://github.com/mohamedezzat19/"+app.optString("repository","")));
+        body.addView(links);
         TextView features=text("المميزات",14,Color.rgb(43,54,82),true);
         features.setPadding(0,dp(12),0,dp(6)); body.addView(features);
         JSONArray items=app.optJSONArray("features");
