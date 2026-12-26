@@ -104,7 +104,7 @@ public final class DownloadService extends Service {
             cancel.putExtra("file",apkFile.getAbsolutePath());
             PendingIntent delete=PendingIntent.getActivity(this,7303,cancel,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder b=base(appName+" — اكتمل التنزيل","الملف جاهز. اضغط تثبيت عندما تكون مستعدًا.")
-                    .setProgress(0,0,false).setOngoing(true).setAutoCancel(false)
+                    .setProgress(0,0,false).setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(false).setDefaults(NotificationCompat.DEFAULT_ALL)
                     .addAction(android.R.drawable.ic_menu_view,"تثبيت",install)
                     .addAction(android.R.drawable.ic_menu_delete,"إلغاء وحذف",delete)
                     .setContentIntent(install);
@@ -141,7 +141,7 @@ public final class DownloadService extends Service {
                 .setContentTitle(title).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_PROGRESS);
     }
-    private void createChannel(){if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"تنزيلات المتجر",NotificationManager.IMPORTANCE_LOW);c.setDescription("تقدم تنزيل التطبيقات وإشعارات التثبيت");getSystemService(NotificationManager.class).createNotificationChannel(c);}}
+    private void createChannel(){if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"تنزيلات المتجر",NotificationManager.IMPORTANCE_HIGH);c.setDescription("تقدم تنزيل التطبيقات وإشعارات التثبيت");getSystemService(NotificationManager.class).createNotificationChannel(c);}}
     private static String human(long n){if(n<1024)return n+" B";if(n<1048576)return String.format(Locale.US,"%.1f KB",n/1024d);return String.format(Locale.US,"%.1f MB",n/1048576d);}
     private static String sha256(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte b:d.digest())s.append(String.format(Locale.ROOT,"%02x",b&255));return s.toString();}
     @SuppressWarnings("deprecation") private PackageInfo archiveInfo(String path){PackageManager p=getPackageManager();int f=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;return Build.VERSION.SDK_INT>=33?p.getPackageArchiveInfo(path,PackageManager.PackageInfoFlags.of(f)):p.getPackageArchiveInfo(path,f);}
