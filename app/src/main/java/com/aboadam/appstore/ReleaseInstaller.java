@@ -111,10 +111,23 @@ final class ReleaseInstaller {
                 if (asset == null) throw new IOException("لا يوجد ملف APK مرفق بآخر إصدار.");
                 String downloadUrl = asset.optString("browser_download_url", "");
                 if (!downloadUrl.startsWith("https://github.com/")) throw new IOException("رابط التنزيل غير موثوق.");
-                File dir = new File(activity.getExternalFilesDir(null), "apk");
+                File dir = new File(activity.getCacheDir(), "verified-apk");
                 if (!dir.exists() && !dir.mkdirs()) throw new IOException("تعذر إنشاء مجلد التنزيل.");
+                File partial = new File(dir, safeName(repository) + ".apk.part");
                 apk = new File(dir, safeName(repository) + ".apk");
-                download(downloadUrl, apk);
+                if (partial.exists() && !partial.delete()) throw new IOException("تعذر تنظيف تنزيل سابق غير مكتمل.");
+                if (apk.exists() && !apk.delete()) throw new IOException("تعذر استبدال ملف تحديث سابق.");
+                long expectedSize = asset.optLong("size", -1L);
+                download(downloadUrl, partial);
+                if (expectedSize > 0 && partial.length() != expectedSize)
+                    throw new IOException("حجم ملف التحديث لا يطابق بيانات GitHub؛ تم رفضه.");
+                String digest = asset.optString("digest", "");
+                if (digest.startsWith("sha256:")) {
+                    String actual = sha256(partial);
+                    if (!actual.equalsIgnoreCase(digest.substring("sha256:".length())))
+                        throw new IOException("فشل التحقق من SHA-256 لملف التحديث؛ تم رفضه.");
+                }
+                if (!partial.renameTo(apk)) throw new IOException("تعذر تجهيز ملف التحديث بعد التحقق.");
 
                 PackageManager pm = activity.getPackageManager();
                 PackageInfo archive = archiveInfo(pm, apk.getAbsolutePath());
@@ -177,6 +190,17 @@ final class ReleaseInstaller {
         try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(target)) {
             copy(in, out, 250L * 1024 * 1024);
         } finally { c.disconnect(); }
+    }
+
+    private static String sha256(File file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new FileInputStream(file)) {
+            byte[] buffer = new byte[32768]; int n;
+            while ((n = in.read(buffer)) != -1) digest.update(buffer, 0, n);
+        }
+        StringBuilder hex = new StringBuilder();
+        for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+        return hex.toString();
     }
 
     private static void copy(InputStream in, OutputStream out, long max) throws IOException {
