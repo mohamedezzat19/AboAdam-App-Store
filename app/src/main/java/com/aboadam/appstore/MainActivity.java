@@ -498,13 +498,14 @@ public class MainActivity extends Activity {
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(name).setView(sc)
             .setNegativeButton("إغلاق",null).setPositiveButton(installed?"جارٍ فحص الإصدار…":"تثبيت",null).create();
         detailsDialog[0]=dialog;
-        final boolean[] updateAvailable={false};
-        final boolean[] checked={false};
+        final boolean[] updateAvailable={false},checked={false},checkFailed={false};
+        final Runnable[] checkNow={null};
         dialog.setOnShowListener(d->{
             android.widget.Button primary=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             primary.setTextColor(accent);
             primary.setOnClickListener(v->{
                 if(!checked[0]&&packageInfo(pkg)!=null){Toast.makeText(this,"انتظر انتهاء فحص الإصدار.",Toast.LENGTH_SHORT).show();return;}
+                if(checkFailed[0]){checkNow[0].run();return;}
                 if(packageInfo(pkg)!=null&&!updateAvailable[0])launch(pkg);
                 else ReleaseInstaller.checkAndInstall(this,app);
                 dialog.dismiss();
@@ -512,18 +513,28 @@ public class MainActivity extends Activity {
             if(dialog.getWindow()!=null){dialog.getWindow().setLayout(-1,-1);dialog.getWindow().setBackgroundDrawable(round(Color.rgb(250,251,255),22));}
         });
         dialog.show();
-        if(!installed){checked[0]=true;dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("تثبيت");}
-        ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
-            public void onResult(boolean hasUpdate,String version,long size){
-                updateAvailable[0]=hasUpdate;checked[0]=true;
-                availableInfo.setText("الإصدار المتاح: "+version+" • "+(size>0?String.format(Locale.US,"%.1f MB",size/1048576d):"الحجم غير محدد"));
-                if(dialog.isShowing())dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(packageInfo(pkg)==null?"تثبيت":(hasUpdate?"تحديث":"فتح"));
-            }
-            public void onError(String message){
-                checked[0]=true;availableInfo.setText("الإصدار المتاح: تعذر التحقق — "+message);
-                if(dialog.isShowing())dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(packageInfo(pkg)==null?"تثبيت":"فتح");
-            }
-        });
+        android.widget.Button primary=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if(!installed){checked[0]=true;primary.setText("تثبيت");}
+        else{
+            checkNow[0]=()->{
+                checked[0]=false;checkFailed[0]=false;
+                availableInfo.setText("الإصدار المتاح: جارٍ فحص GitHub…");
+                if(dialog.isShowing())primary.setText("جارٍ الفحص…");
+                ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
+                    public void onResult(boolean hasUpdate,String version,long size){
+                        updateAvailable[0]=hasUpdate;checked[0]=true;checkFailed[0]=false;
+                        availableInfo.setText("الإصدار المتاح: "+version+" • "+(size>0?String.format(Locale.US,"%.1f MB",size/1048576d):"الحجم غير محدد"));
+                        if(dialog.isShowing())primary.setText(hasUpdate?"تحديث":"فتح");
+                    }
+                    public void onError(String message){
+                        checked[0]=true;checkFailed[0]=true;
+                        availableInfo.setText("الإصدار المتاح: تعذر التحقق — "+message);
+                        if(dialog.isShowing())primary.setText("إعادة الفحص");
+                    }
+                });
+            };
+            checkNow[0].run();
+        }
     }
 
     private void addInfo(LinearLayout parent,String label,String value){

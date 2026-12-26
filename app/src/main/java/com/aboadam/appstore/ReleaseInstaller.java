@@ -167,9 +167,21 @@ final class ReleaseInstaller {
     }
     static JSONObject findApk(JSONObject release){
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return null;
-        for(int i=0;i<assets.length();i++){JSONObject a=assets.optJSONObject(i);
-            if(a!=null&&a.optString("name").toLowerCase(Locale.ROOT).endsWith(".apk"))return a;}
-        return null;
+        JSONObject generic=null,first=null;
+        boolean hasAbiVariants=false;
+        for(int i=0;i<assets.length();i++){
+            JSONObject a=assets.optJSONObject(i);if(a==null)continue;
+            String name=a.optString("name").toLowerCase(Locale.ROOT);
+            if(!name.endsWith(".apk"))continue;
+            if(first==null)first=a;
+            boolean abiVariant=name.contains("arm64-v8a")||name.contains("armeabi-v7a")||name.contains("x86_64")||name.contains("x86");
+            if(abiVariant){
+                hasAbiVariants=true;
+                for(String supported:Build.SUPPORTED_ABIS)if(name.contains(supported.toLowerCase(Locale.ROOT)))return a;
+            }else if(generic==null)generic=a;
+        }
+        if(generic!=null)return generic;
+        return hasAbiVariants?null:first;
     }
     private static JSONObject getJson(String address)throws Exception{
         HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
