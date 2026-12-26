@@ -28,7 +28,7 @@ final class ReleaseInstaller {
                 JSONObject app=apps.optJSONObject(i);if(app==null)continue;
                 String repo=app.optString("repository","");
                 try{
-                    JSONObject release=getJson("https://api.github.com/repos/mohamedezzat19/"+repo+"/releases/latest");
+                    JSONObject release=getLatestReleaseWithApk(repo);
                     JSONObject asset=findApk(release);
                     if(asset==null){report.append("— ").append(app.optString("name")).append(" • لا يوجد APK\n");continue;}
                     ready.add(app);
@@ -53,7 +53,7 @@ final class ReleaseInstaller {
         toast(activity,"جاري جلب معلومات الإصدار...");
         IO.execute(()->{
             try{
-                JSONObject release=getJson("https://api.github.com/repos/mohamedezzat19/"+repo+"/releases/latest");
+                JSONObject release=getLatestReleaseWithApk(repo);
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK مرفق بآخر إصدار.");
                 String url=asset.optString("browser_download_url","");
@@ -87,6 +87,18 @@ final class ReleaseInstaller {
         }catch(Exception e){toast(activity,"تعذر بدء التنزيل: "+e.getMessage());}
     }
 
+    private static JSONObject getLatestReleaseWithApk(String repository)throws Exception{
+        String endpoint="https://api.github.com/repos/mohamedezzat19/"+repository+"/releases?per_page=10";
+        HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
+        c.setConnectTimeout(12000);c.setReadTimeout(15000);
+        c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","AboAdam-App-Store");
+        try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("استجابة GitHub كبيرة جدًا.");out.write(b,0,n);}
+            JSONArray releases=new JSONArray(out.toString("UTF-8"));
+            for(int i=0;i<releases.length();i++){JSONObject release=releases.optJSONObject(i);if(release!=null&&findApk(release)!=null)return release;}
+            throw new IOException("لا يوجد إصدار منشور أو تجريبي يحتوي على APK.");
+        }finally{c.disconnect();}
+    }
     private static JSONObject findApk(JSONObject release){
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return null;
         for(int i=0;i<assets.length();i++){JSONObject a=assets.optJSONObject(i);
