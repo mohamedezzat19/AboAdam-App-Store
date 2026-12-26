@@ -43,7 +43,7 @@ public final class DownloadService extends Service {
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
             startForeground(NOTIFICATION_ID,buildNotification("استكمال تنزيل "+appName,0,true,false));
             if(worker==null||!worker.isAlive()){cancelled=false;worker=new Thread(this::downloadAndVerify,"AboAdam-APK-Resume");worker.start();}
-            return START_NOT_STICKY;
+            return START_REDELIVER_INTENT;
         }
         if(ACTION_START.equals(action)){
             url=intent.getStringExtra("url"); repository=intent.getStringExtra("repository");
@@ -57,7 +57,7 @@ public final class DownloadService extends Service {
             startForeground(NOTIFICATION_ID,buildNotification("جارٍ تجهيز التنزيل",0,true,false));
             if(worker==null||!worker.isAlive()){cancelled=false;worker=new Thread(this::downloadAndVerify,"AboAdam-APK-Download");worker.start();}
         }
-        return START_NOT_STICKY;
+        return START_REDELIVER_INTENT;
     }
     private void downloadAndVerify(){
         File part=new File(apkFile.getAbsolutePath()+".part");
