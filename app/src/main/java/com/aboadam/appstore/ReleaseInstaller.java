@@ -64,19 +64,21 @@ final class ReleaseInstaller {
                 summary.setPadding(28, 20, 28, 12);
                 android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
                 scroll.addView(summary);
+                String[] choices = new String[available.size()];
+                for (int i = 0; i < available.size(); i++)
+                    choices[i] = available.get(i).optString("name") + " — فحص وتنزيل التحديث";
                 android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(activity)
                         .setTitle("حالة إصدارات تطبيقات AboAdam")
-                        .setView(scroll)
+                        .setMessage(report.toString())
+                        .setItems(choices, (d, which) -> {
+                            JSONObject selected = available.get(which);
+                            if (installedInfo(activity.getPackageManager(), selected.optString("packageName")) != null)
+                                checkAndInstall(activity, selected);
+                            else
+                                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(selected.optString("releaseUrl"))));
+                        })
                         .setNegativeButton("إغلاق", null)
-                        .setPositiveButton(available.isEmpty() ? "حسناً" : "متابعة أول تحديث", (d, w) -> {
-                            if (!available.isEmpty()) {
-                                JSONObject first = available.get(0);
-                                if (installedInfo(activity.getPackageManager(), first.optString("packageName")) != null)
-                                    checkAndInstall(activity, first);
-                                else
-                                    activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(first.optString("releaseUrl"))));
-                            }
-                        }).create();
+                        .create();
                 dialog.show();
             });
         });
