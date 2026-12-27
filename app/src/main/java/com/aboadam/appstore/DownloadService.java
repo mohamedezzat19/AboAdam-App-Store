@@ -129,7 +129,7 @@ public final class DownloadService extends Service {
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).putString("apk_path",apkFile.getAbsolutePath()).putLong("expected_version_code",archive.getLongVersionCode()).putString("package",packageName).putInt("automatic_retries",0).apply();
             Intent done=new Intent(this,DownloadActionActivity.class);
             done.setAction(DownloadActionActivity.ACTION_INSTALL);
             done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
@@ -175,10 +175,27 @@ public final class DownloadService extends Service {
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
         }
         catch(Exception e){
-            String msg=e.getMessage()==null?"تعذر تنزيل التحديث":e.getMessage();
+            boolean transientFailure=e instanceof java.net.SocketTimeoutException
+                    ||e instanceof java.net.ConnectException
+                    ||e instanceof java.net.UnknownHostException
+                    ||e instanceof java.io.EOFException
+                    ||(e instanceof IOException&&e.getMessage()!=null
+                       &&(e.getMessage().contains("HTTP 5")||e.getMessage().contains("HTTP 429")));
+            android.content.SharedPreferences state=getSharedPreferences("download_state",MODE_PRIVATE);
+            int retries=state.getInt("automatic_retries",0);
+            if(transientFailure&&retries<2&&!cancelled){
+                state.edit().putInt("automatic_retries",retries+1).apply();
+                NotificationCompat.Builder waiting=base(appName,"مشكلة اتصال مؤقتة — إعادة المحاولة تلقائيًا")
+                        .setOngoing(true).setAutoCancel(false).setProgress(0,0,true);
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,waiting.build());
+                try{Thread.sleep(1200L*(retries+1));}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+                if(!cancelled&&!Thread.currentThread().isInterrupted()){downloadAndVerify();return;}
+            }
+            state.edit().putInt("automatic_retries",0).apply();
             Intent retry=new Intent(this,DownloadActionActivity.class);retry.setAction(DownloadActionActivity.ACTION_RETRY);
             PendingIntent pi=PendingIntent.getActivity(this,7304,retry,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            NotificationCompat.Builder b=base(appName+" — تعذر التنزيل",msg).setOngoing(false).setAutoCancel(false)
+            NotificationCompat.Builder b=base(appName,"تعذر التنزيل. اضغط لإعادة المحاولة.")
+                    .setOngoing(false).setAutoCancel(false)
                     .addAction(android.R.drawable.ic_popup_sync,"إعادة المحاولة",pi);
             NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
