@@ -175,8 +175,8 @@ public final class DownloadService extends Service {
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
         }
         catch(Exception e){
-            boolean transientFailure=e instanceof java.net.SocketTimeoutException
-                    ||e instanceof java.net.ConnectException
+            boolean transientFailure=e instanceof java.net.SocketException
+                    ||e instanceof java.io.InterruptedIOException
                     ||e instanceof java.net.UnknownHostException
                     ||e instanceof java.io.EOFException
                     ||(e instanceof IOException&&e.getMessage()!=null
