@@ -371,7 +371,8 @@ public class MainActivity extends Activity {
         LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(13),0,dp(4),0);header.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         TextView title=text(name,16,white,true);title.setMaxLines(1);info.addView(title);
         TextView category=text(app.optString("category"),11,muted,false);category.setPadding(0,dp(4),0,dp(4));info.addView(category);
-        TextView state=text(installed?"مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName):"غير مثبّت",10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
+        String installedLabel=installed?"الإصدار المثبّت: "+(installedInfo.versionName==null?"غير معروف":installedInfo.versionName)+" ("+installedInfo.versionCode+")":"غير مثبّت";
+        TextView state=text(installedLabel,10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
         TextView summary=text(app.optString("description"),11,Color.rgb(190,202,226),false);summary.setMaxLines(2);
         summary.setEllipsize(android.text.TextUtils.TruncateAt.END);summary.setPadding(0,dp(10),0,dp(9));card.addView(summary);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);card.addView(actions,new LinearLayout.LayoutParams(-1,dp(46)));
