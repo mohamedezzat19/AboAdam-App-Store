@@ -247,8 +247,32 @@ final class ReleaseInstaller {
                     showUpdateConfirmation(activity,app.optString("name","تحديث التطبيق"),installedVersion,
                         available,asset.optLong("size",0),()->startDownload(activity,app,asset,url,release.optString("_store_signer_sha256","")));
                 });
-            }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->toast(activity,msg));}
+            }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->{if(!activity.isFinishing())showRetryError(activity,app,msg);});}
         });
+    }
+
+    private static void showRetryError(Activity activity,JSONObject app,String message){
+        final AlertDialog dialog=new AlertDialog.Builder(activity).create();
+        android.widget.LinearLayout root=new android.widget.LinearLayout(activity);root.setOrientation(1);
+        root.setPadding(dialogDp(activity,18),dialogDp(activity,18),dialogDp(activity,18),dialogDp(activity,16));
+        root.setBackground(dialogShape(activity,android.graphics.Color.rgb(248,249,255),22));
+        root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        android.widget.TextView title=dialogLabel(activity,"تعذر فحص التحديث",18,android.graphics.Color.rgb(165,65,76),true);
+        title.setGravity(android.view.Gravity.CENTER);root.addView(title);
+        android.widget.TextView detail=dialogLabel(activity,message,13,android.graphics.Color.rgb(67,78,101),false);
+        detail.setGravity(android.view.Gravity.CENTER);detail.setTextIsSelectable(true);
+        detail.setPadding(0,dialogDp(activity,12),0,dialogDp(activity,14));root.addView(detail);
+        android.widget.TextView retry=dialogLabel(activity,"إعادة المحاولة",13,android.graphics.Color.WHITE,true);
+        retry.setGravity(android.view.Gravity.CENTER);retry.setPadding(0,dialogDp(activity,12),0,dialogDp(activity,12));
+        retry.setBackground(dialogShape(activity,android.graphics.Color.rgb(76,103,173),13));root.addView(retry);
+        android.widget.TextView close=dialogLabel(activity,"إغلاق",13,android.graphics.Color.rgb(70,80,103),true);
+        close.setGravity(android.view.Gravity.CENTER);close.setPadding(0,dialogDp(activity,11),0,dialogDp(activity,8));
+        root.addView(close);
+        retry.setOnClickListener(v->{dialog.dismiss();checkAndInstall(activity,app);});
+        close.setOnClickListener(v->dialog.dismiss());
+        dialog.setView(root);dialog.show();
+        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels*.90f),-2);}
     }
 
     private static int dialogDp(Activity a,float value){return (int)(value*a.getResources().getDisplayMetrics().density+.5f);}
