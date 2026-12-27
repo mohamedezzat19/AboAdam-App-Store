@@ -49,10 +49,27 @@ final class ReleaseInstaller {
         });
     }
 
+    private static String firstReleaseVersionLine(JSONObject release){
+        String body=release.optString("body","");
+        for(String line:body.split("\\r?\\n")){
+            String value=line.trim().replaceAll("^#+\\s*","");
+            if(value.isEmpty())continue;
+            // A versionCode is an Android build number, not a user-facing version name.
+            if(value.matches("(?i)^version\\s*code\\s*[:=].*"))return "";
+            java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^(?:version|release)\\s*[:=]?\\s*v?(\\d+(?:\\.\\d+){1,3})\\s*$").matcher(value);
+            if(m.matches())return m.group(1);
+            if(value.matches("(?i)^v?\\d+(?:\\.\\d+){1,3}$"))return value.replaceFirst("(?i)^v","");
+            return "";
+        }
+        return "";
+    }
+
     private static boolean canCompareVersions(JSONObject release,PackageInfo installed){
         if(releaseVersionCode(release)>=0)return true;
         if(release.optBoolean("_store_manifest_expected",false))return false;
-        String remote=release.optString("name","")+" "+release.optString("tag_name","")+" "+release.optString("body","");
+        String remote=firstReleaseVersionLine(release);
+        if(remote.isEmpty())remote=release.optString("tag_name","");
+        if(remote.isEmpty())remote=release.optString("name","");
         return versionParts(remote)!=null&&installed.versionName!=null&&versionParts(installed.versionName)!=null;
     }
 
@@ -60,9 +77,10 @@ final class ReleaseInstaller {
         long publishedCode=releaseVersionCode(release);
         if(publishedCode>=0)return publishedCode>installed.versionCode;
         String current=installed.versionName==null?"":installed.versionName;
-        int[] remote=versionParts(release.optString("name",""));
-        if(remote==null)remote=versionParts(release.optString("tag_name",""));
-        if(remote==null)remote=versionParts(release.optString("body",""));
+        String remoteText=firstReleaseVersionLine(release);
+        if(remoteText.isEmpty())remoteText=release.optString("tag_name","");
+        if(remoteText.isEmpty())remoteText=release.optString("name","");
+        int[] remote=versionParts(remoteText);
         int[] local=versionParts(current);
         return remote!=null&&local!=null&&compareVersions(remote,local)>0;
     }
@@ -216,7 +234,8 @@ final class ReleaseInstaller {
     }
 
     static String displayReleaseVersion(JSONObject release){
-        String label=release.optString("name",release.optString("tag_name","إصدار متاح"));
+        String label=firstReleaseVersionLine(release);
+        if(label.isEmpty())label=release.optString("name",release.optString("tag_name","إصدار متاح"));
         long code=releaseVersionCode(release);
         return code>=0?label+" • versionCode "+code:label;
     }
