@@ -92,6 +92,7 @@ jobs:
           SIGNER_SHA256="$(sed -n 's/.*certificate SHA-256 digest: *//p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           APK_SIZE="$(stat -c '%s' "$APK")"
+          export SIGNER_SHA256 APK_SHA256 APK_SIZE
           test "${#SIGNER_SHA256}" -eq 64
           test "${#APK_SHA256}" -eq 64
           python3 - <<'PY'
@@ -120,7 +121,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AboAdam-App-Store-release
-          path: |\n            app/build/outputs/apk/release/*.apk\n            update.json\n          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/release/*.apk
+            update.json
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
@@ -132,4 +136,7 @@ jobs:
           body: ${{ steps.version.outputs.name }}
           generate_release_notes: true
           append_body: true
-          files: |\n            app/build/outputs/apk/release/*.apk\n            update.json\n          fail_on_unmatched_files: true
+          files: |
+            app/build/outputs/apk/release/*.apk
+            update.json
+          fail_on_unmatched_files: true
