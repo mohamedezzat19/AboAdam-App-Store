@@ -175,8 +175,8 @@ public class MainActivity extends Activity {
         LinearLayout installFilters=new LinearLayout(this);
         installFilters.setGravity(Gravity.CENTER_VERTICAL);
         installFilters.setPadding(0,0,0,dp(14));
-        String[] installLabels={"المثبتة","غير المثبتة","الكل"};
-        String[] installValues={"installed","not_installed","all"};
+        String[] installLabels={"المثبتة","غير المثبتة","الكل","المخفية"};
+        String[] installValues={"installed","not_installed","all","hidden"};
         installFilterViews=new TextView[installLabels.length];
         for(int i=0;i<installLabels.length;i++){
             final String value=installValues[i];
@@ -249,7 +249,9 @@ public class MainActivity extends Activity {
             if(pkg.isEmpty()||repository.isEmpty()||!minAndroid.toLowerCase(Locale.ROOT).startsWith("android"))continue;
             if(!"all".equals(selectedGroup)&&!selectedGroup.equals(app.optString("group")))continue;
             Set<String> hiddenForList=storePrefs.getStringSet("hidden_apps",new HashSet<>());
-            if(hiddenForList.contains(app.optString("id")))continue;
+            boolean isHidden=hiddenForList.contains(app.optString("id"));
+            if("hidden".equals(selectedInstallFilter)){if(!isHidden)continue;}
+            else if(isHidden)continue;
             boolean isInstalled=packageInfo(pkg)!=null;
             if(isInstalled)installedCount++;else notInstalledCount++;
             if("installed".equals(selectedInstallFilter)&&!isInstalled)continue;
@@ -260,7 +262,7 @@ public class MainActivity extends Activity {
         }
         updateInstallFilterLabels(installedCount,notInstalledCount);
         if(visible.isEmpty()){
-            String message="installed".equals(selectedInstallFilter)?"مفيش تطبيقات مثبتة في التصنيف ده. اختار «غير المثبتة» لعرض التطبيقات المتاحة.":"not_installed".equals(selectedInstallFilter)?"كل تطبيقات التصنيف ده مثبتة بالفعل.":"مفيش تطبيقات مطابقة للبحث.";
+            String message="installed".equals(selectedInstallFilter)?"لا توجد تطبيقات مثبتة في هذا التصنيف.":"not_installed".equals(selectedInstallFilter)?"كل تطبيقات هذا التصنيف مثبتة بالفعل.":"hidden".equals(selectedInstallFilter)?"لا توجد تطبيقات مخفية في هذا التصنيف.":"لا توجد تطبيقات مطابقة للبحث.";
             TextView empty=text(message,13,muted,false);
             empty.setGravity(Gravity.CENTER); empty.setPadding(dp(12),dp(30),dp(12),dp(30)); grid.addView(empty); return;
         }
@@ -286,7 +288,7 @@ public class MainActivity extends Activity {
 
     private void updateInstallFilters(){
         if(installFilterViews==null)return;
-        String[] values={"installed","not_installed","all"};
+        String[] values={"installed","not_installed","all","hidden"};
         for(int i=0;i<installFilterViews.length;i++){
             boolean active=values[i].equals(selectedInstallFilter);
             installFilterViews[i].setBackground(round(active?Color.rgb(36,157,111):Color.argb(65,116,135,183),30));
@@ -299,6 +301,7 @@ public class MainActivity extends Activity {
         installFilterViews[0].setText("المثبتة ("+installed+")");
         installFilterViews[1].setText("غير المثبتة ("+notInstalled+")");
         installFilterViews[2].setText("الكل ("+(installed+notInstalled)+")");
+        if(installFilterViews.length>3)installFilterViews[3].setText("المخفية ("+storePrefs.getStringSet("hidden_apps",new HashSet<>()).size()+")");
     }
 
     private int orderIndex(String[] ids,String id){
@@ -379,13 +382,14 @@ public class MainActivity extends Activity {
         actions.addView(primary,left);actions.addView(uninstall,right);uninstall.setVisibility(installed?View.VISIBLE:View.GONE);
         final boolean[] updateAvailable={false};
         primary.setOnClickListener(v->{if(!installed)ReleaseInstaller.checkAndInstall(this,app);else if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);else launch(pkg);});
-        if(installed)ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
+        ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
             public void onResult(boolean hasUpdate,String version,long size){
-                updateAvailable[0]=hasUpdate;primary.setText(hasUpdate?"تحديث":"فتح");
-                primary.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),12));
-                state.setText("مثبّت • "+(installedInfo.versionName==null?"":installedInfo.versionName)+(hasUpdate?" • تحديث متاح":" • أحدث إصدار"));
+                updateAvailable[0]=installed&&hasUpdate;
+                primary.setText(!installed?"تثبيت":hasUpdate?"تحديث":"فتح");
+                primary.setBackground(round(!installed?accent:hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),12));
+                state.setText(installed?"الإصدار المثبّت: "+(installedInfo.versionName==null?"غير معروف":installedInfo.versionName)+(hasUpdate?" • إصدار جديد: "+version:" • آخر إصدار: "+version):"آخر إصدار متاح: "+version);
             }
-            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");primary.setBackground(round(Color.rgb(69,105,177),12));state.setText("مثبّت • تعذّر التحقق: "+message);}
+            public void onError(String message){updateAvailable[0]=false;state.setText(installed?"الإصدار المثبّت: "+(installedInfo.versionName==null?"غير معروف":installedInfo.versionName)+" • تعذّر التحقق":"تعذّر جلب معلومات الإصدار");}
         });
         installUninstallLongPress(uninstall,pkg,name);
         card.setOnClickListener(v->showDetails(app,installed,false));
@@ -453,14 +457,17 @@ public class MainActivity extends Activity {
         final boolean[] updateAvailable={false};
         primary.setOnClickListener(v->{if(!installed)ReleaseInstaller.checkAndInstall(this,app);else if(updateAvailable[0])ReleaseInstaller.checkAndInstall(this,app);else launch(pkg);});
         installUninstallLongPress(uninstall,pkg,name);
-        if(installed)ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
+        ReleaseInstaller.checkAvailability(this,app,new ReleaseInstaller.StatusCallback(){
             public void onResult(boolean hasUpdate,String version,long size){
-                updateAvailable[0]=hasUpdate;primary.setText(hasUpdate?"تحديث":"فتح");
-                primary.setBackground(round(hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
-                available.setText("الإصدار المتاح: "+version+(size>0?" • "+String.format(Locale.US,"%.1f MB",size/1048576d):""));
+                updateAvailable[0]=installed&&hasUpdate;
+                if(!installed)primary.setText("تثبيت");
+                else primary.setText(hasUpdate?"تحديث":"فتح");
+                primary.setBackground(round(!installed?accent:hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
+                String sizeText=size>0?" • "+String.format(Locale.US,"%.1f MB",size/1048576d):"";
+                available.setText((installed?(hasUpdate?"الإصدار المتاح: ":"آخر إصدار: "):"آخر إصدار متاح: ")+version+sizeText);
             }
-            public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");available.setText("تعذّر التحقق من الإصدار: "+message);}
-        });else available.setText("الإصدار المتاح: سيتم التحقق عند اختيار التثبيت.");
+            public void onError(String message){updateAvailable[0]=false;available.setText("تعذّر التحقق من الإصدار: "+message);}
+        });
         TextView hide=text("إخفاء هذا التطبيق من القائمة",12,Color.rgb(170,72,84),true);
         hide.setGravity(Gravity.CENTER);hide.setPadding(dp(8),dp(11),dp(8),dp(11));
         hide.setBackground(round(Color.rgb(255,235,238),12));
