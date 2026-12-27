@@ -89,15 +89,17 @@ public final class DownloadService extends Service {
             }
             PackageInfo archive=archiveInfo(part.getAbsolutePath());
             if(archive==null||!packageName.equals(archive.packageName))throw new IOException("ملف APK لا يطابق Package ID المسجل.");
+            PackageInfo current=installedInfo(packageName);
+            if(current!=null){
+                if(!sameSigner(current,archive))throw new SecurityException("تم رفض التحديث: شهادة توقيع APK مختلفة عن التطبيق المثبّت. لم يتم حذف التطبيق أو استبداله.");
+                if(archive.versionCode<=current.versionCode)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
+            }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
-            boolean same=true,installed=false;
-            PackageInfo current=installedInfo(packageName);
-            if(current!=null){installed=true;same=sameSigner(current,archive);if(same&&archive.versionCode<=current.versionCode)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");}
             Intent done=new Intent(this,DownloadActionActivity.class);
             done.setAction(DownloadActionActivity.ACTION_INSTALL);
             done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
-            done.putExtra("name",appName);done.putExtra("signature_mismatch",installed&&!same);
+            done.putExtra("name",appName);
             done.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent install=PendingIntent.getActivity(this,7302,done,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Intent cancel=new Intent(this,DownloadActionActivity.class);cancel.setAction(DownloadActionActivity.ACTION_DELETE);
@@ -111,10 +113,19 @@ public final class DownloadService extends Service {
             NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
         }catch(InterruptedException e){if(part.exists())part.delete();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+        catch(SecurityException e){
+            String msg=e.getMessage()==null?"تم رفض ملف APK لأسباب أمنية.":e.getMessage();
+            Intent remove=new Intent(this,DownloadActionActivity.class);remove.setAction(DownloadActionActivity.ACTION_DELETE);
+            remove.putExtra("file",apkFile.getAbsolutePath());
+            PendingIntent delete=PendingIntent.getActivity(this,7306,remove,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder b=base(appName+" — تم رفض التحديث",msg).setOngoing(false).setAutoCancel(false)
+                    .addAction(android.R.drawable.ic_menu_delete,"حذف الملف",delete);
+            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
+            stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
+        }
         catch(Exception e){
             String msg=e.getMessage()==null?"تعذر تنزيل التحديث":e.getMessage();
             Intent retry=new Intent(this,DownloadActionActivity.class);retry.setAction(DownloadActionActivity.ACTION_RETRY);
-            
             PendingIntent pi=PendingIntent.getActivity(this,7304,retry,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder b=base(appName+" — تعذر التنزيل",msg).setOngoing(false).setAutoCancel(false)
                     .addAction(android.R.drawable.ic_popup_sync,"إعادة المحاولة",pi);
