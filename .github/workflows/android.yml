@@ -81,12 +81,46 @@ jobs:
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Generate verified update manifest
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
+          SIGNER_SHA256="$(sed -n 's/.*certificate SHA-256 digest: *//p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          APK_SIZE="$(stat -c '%s' "$APK")"
+          test "${#SIGNER_SHA256}" -eq 64
+          test "${#APK_SHA256}" -eq 64
+          python3 - <<'PY'
+          import json, os
+          manifest = {
+              "schema": 1,
+              "appId": "app-store",
+              "packageName": "com.aboadam.appstore",
+              "versionCode": int(os.environ["GITHUB_RUN_NUMBER"]),
+              "versionName": os.environ["VERSION_NAME"],
+              "signerSha256": os.environ["SIGNER_SHA256"],
+              "assets": {
+                  "app-release.apk": {
+                      "name": "app-release.apk",
+                      "sha256": os.environ["APK_SHA256"],
+                      "sizeBytes": int(os.environ["APK_SIZE"])
+                  }
+              }
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+          PY
+
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: AboAdam-App-Store-release
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+          path: |\n            app/build/outputs/apk/release/*.apk\n            update.json\n          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
@@ -98,5 +132,4 @@ jobs:
           body: ${{ steps.version.outputs.name }}
           generate_release_notes: true
           append_body: true
-          files: app/build/outputs/apk/release/*.apk
-          fail_on_unmatched_files: true
+          files: |\n            app/build/outputs/apk/release/*.apk\n            update.json\n          fail_on_unmatched_files: true
