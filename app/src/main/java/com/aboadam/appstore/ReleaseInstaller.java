@@ -196,24 +196,15 @@ final class ReleaseInstaller {
                 throw new IOException("فشل الاتصال بـ GitHub (HTTP "+status+").");
             }
             JSONArray releases=new JSONArray(out.toString("UTF-8"));
-            JSONObject best=null;long bestCode=-1;int[] bestVersion=null;String bestDate="";
+            JSONObject best=null;String bestDate="";
             for(int i=0;i<releases.length();i++){
                 JSONObject candidate=releases.optJSONObject(i);
                 if(candidate==null||candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false)
                         ||isDevelopmentRelease(candidate)||findApk(candidate)==null)continue;
-                long code=releaseVersionCode(candidate);
-                int[] version=versionParts(candidate.optString("tag_name",""));
-                if(version==null)version=versionParts(candidate.optString("name",""));
                 String date=candidate.optString("published_at","");
-                boolean choose=best==null;
-                if(!choose){
-                    if(code>=0&&bestCode>=0)choose=code>bestCode;
-                    else if(code>=0&&bestCode<0)choose=true;
-                    else if(code<0&&bestCode>=0)choose=false;
-                    else if(version!=null&&bestVersion!=null)choose=compareVersions(version,bestVersion)>0;
-                    else choose=date.compareTo(bestDate)>0;
-                }
-                if(choose){best=candidate;bestCode=code;bestVersion=version;bestDate=date;}
+                // Select the newest stable published release first. Do not compare build codes
+                // from one release with semantic version names from another release.
+                if(best==null||date.compareTo(bestDate)>0){best=candidate;bestDate=date;}
             }
             if(best==null)throw new IOException("لا يوجد إصدار يحتوي على APK متوافق مع معمارية هذا الجهاز.");
             RELEASE_CACHE.put(repository,new ReleaseCache(best));return best;
