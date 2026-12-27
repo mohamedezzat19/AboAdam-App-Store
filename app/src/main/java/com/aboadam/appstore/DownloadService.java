@@ -54,7 +54,7 @@ public final class DownloadService extends Service {
             expectedSize=intent.getLongExtra("size",-1); digest=intent.getStringExtra("digest");
             expectedSignerSha256=intent.getStringExtra("signer_sha256");if(expectedSignerSha256==null)expectedSignerSha256="";
             if(url==null||!url.startsWith("https://github.com/")||packageName==null||repository==null){stopSelf();return START_NOT_STICKY;}
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).putInt("automatic_retries",0).putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
             File dir=new File(getFilesDir(),"apk");
             if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
