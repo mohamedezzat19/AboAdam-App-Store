@@ -106,11 +106,12 @@ final class ReleaseInstaller {
             final JSONObject manifest;
             try{manifest=getJson(url);}catch(Exception e){throw new IOException("تعذر قراءة update.json؛ أوقفنا التحديث بدل استخدام بيانات غير مؤكدة.",e);}
             long code=manifest.optLong("versionCode",-1);
+            String versionName=manifest.optString("versionName","").trim();
             String packageName=manifest.optString("packageName","").trim();
             String signer=manifest.optString("signerSha256","").replace(":","").trim();
             if(manifest.optInt("schema",0)<1||code<=0||packageName.isEmpty()
-                    ||!signer.matches("(?i)^[0-9a-f]{64}$"))
-                throw new IOException("ملف update.json ناقص أو غير صالح: يلزم schema وversionCode وpackageName وبصمة توقيع SHA-256 صحيحة.");
+                    ||versionParts(versionName)==null||!signer.matches("(?i)^[0-9a-f]{64}$"))
+                throw new IOException("ملف update.json ناقص أو غير صالح: يلزم schema وversionCode وversionName صالح وpackageName وبصمة توقيع SHA-256 صحيحة.");
             JSONObject manifestAssets=manifest.optJSONObject("assets");
             JSONArray releaseAssets=release.optJSONArray("assets");
             if(manifestAssets==null||releaseAssets==null||manifestAssets.length()==0)
@@ -135,6 +136,7 @@ final class ReleaseInstaller {
             }
             if(matched==0)throw new IOException("لم يتم العثور على APK مطابق لبصمات update.json.");
             release.put("_store_version_code",code);
+            release.put("_store_version_name",versionName);
             release.put("_store_package_name",packageName);
             release.put("_store_signer_sha256",signer.toLowerCase(Locale.ROOT));
             break;
@@ -356,7 +358,8 @@ final class ReleaseInstaller {
     }
 
     static String displayReleaseVersion(JSONObject release){
-        String label=firstReleaseVersionLine(release);
+        String label=release.optString("_store_version_name","").trim();
+        if(label.isEmpty())label=firstReleaseVersionLine(release);
         if(label.isEmpty())label=release.optString("name",release.optString("tag_name","إصدار متاح"));
         long code=releaseVersionCode(release);
         return code>=0?label+" • versionCode "+code:label;
