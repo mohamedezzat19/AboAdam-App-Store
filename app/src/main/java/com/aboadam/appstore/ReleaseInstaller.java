@@ -155,7 +155,7 @@ final class ReleaseInstaller {
                     JSONObject asset=findApk(release);
                     if(asset==null){report.append("— ").append(app.optString("name")).append(" • لا يوجد APK\n");continue;}
                     PackageInfo installed=installedInfo(activity.getPackageManager(),app.optString("packageName",""));
-                    String tag=release.optString("tag_name","إصدار متاح");
+                    String tag=displayReleaseVersion(release);
                     if(installed!=null&&!canCompareVersions(release,installed)){
                         report.append("! ").append(app.optString("name")).append(" • بيانات رقم الإصدار غير كافية للمقارنة\\n");
                         continue;
@@ -205,7 +205,7 @@ final class ReleaseInstaller {
                     return;
                 }
                 String installedVersion=installed==null?"غير مثبت":installed.versionName+" ("+installed.versionCode+")";
-                String available=release.optString("name",release.optString("tag_name","إصدار متاح"));
+                String available=displayReleaseVersion(release);
                 String tag=release.optString("tag_name","");
                 MAIN.post(()->{
                     if(activity.isFinishing())return;
