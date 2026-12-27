@@ -95,6 +95,8 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: AboAdam App Store ${{ steps.version.outputs.name }}
           target_commitish: ${{ github.sha }}
+          body: ${{ steps.version.outputs.name }}
           generate_release_notes: true
+          append_body: true
           files: app/build/outputs/apk/release/*.apk
           fail_on_unmatched_files: true
