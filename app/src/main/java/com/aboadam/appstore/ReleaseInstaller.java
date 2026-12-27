@@ -85,7 +85,7 @@ final class ReleaseInstaller {
         int[] local=versionParts(current);
         return remote!=null&&local!=null&&compareVersions(remote,local)>0;
     }
-    private static void loadReleaseManifest(JSONObject release)throws IOException{
+    private static void loadReleaseManifest(JSONObject release)throws Exception{
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return;
         for(int i=0;i<assets.length();i++){
             JSONObject manifestAsset=assets.optJSONObject(i);if(manifestAsset==null)continue;
@@ -132,7 +132,7 @@ final class ReleaseInstaller {
         }
     }
 
-    private static void requireVerifiedReleaseAsset(JSONObject release,JSONObject asset)throws IOException{
+    private static void requireVerifiedReleaseAsset(JSONObject release,JSONObject asset)throws Exception{
         if(release.optBoolean("_store_manifest_expected",false)){
             String digest=asset==null?"":asset.optString("digest","");
             if(!digest.matches("(?i)^sha256:[0-9a-f]{64}$"))
