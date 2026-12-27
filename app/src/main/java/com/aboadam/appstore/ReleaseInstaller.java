@@ -194,19 +194,20 @@ final class ReleaseInstaller {
                         "\n\nسيتم التحقق من هوية التطبيق وتوقيعه قبل فتح مثبت أندرويد.";
                     new AlertDialog.Builder(activity).setTitle(app.optString("name","تحديث التطبيق"))
                         .setMessage(message).setNegativeButton("لاحقًا",null)
-                        .setPositiveButton("تنزيل", (d,w)->startDownload(activity,app,asset,url))
+                        .setPositiveButton("تنزيل", (d,w)->startDownload(activity,app,asset,url,release.optString("_store_signer_sha256","")))
                         .show();
                 });
             }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->toast(activity,msg));}
         });
     }
 
-    private static void startDownload(Activity activity,JSONObject app,JSONObject asset,String url){
+    private static void startDownload(Activity activity,JSONObject app,JSONObject asset,String url,String signerSha256){
         try{
             Intent i=new Intent(activity,DownloadService.class);i.setAction(DownloadService.ACTION_START);
             i.putExtra("url",url);i.putExtra("repository",app.optString("repository"));
             i.putExtra("package",app.optString("packageName"));i.putExtra("name",app.optString("name"));
             i.putExtra("size",asset.optLong("size",-1));i.putExtra("digest",asset.optString("digest",""));
+            i.putExtra("signer_sha256",signerSha256);
             if(Build.VERSION.SDK_INT>=26)activity.startForegroundService(i);else activity.startService(i);
             toast(activity,"بدأ التنزيل. تابع تقدمه من إشعار أندرويد.");
         }catch(Exception e){toast(activity,"تعذر بدء التنزيل: "+e.getMessage());}
