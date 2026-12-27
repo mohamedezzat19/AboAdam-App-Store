@@ -209,16 +209,51 @@ final class ReleaseInstaller {
                 String tag=release.optString("tag_name","");
                 MAIN.post(()->{
                     if(activity.isFinishing())return;
-                    String message="الإصدار المثبّت: "+installedVersion+"\nالإصدار المتاح: "+available+
-                        (tag.isEmpty()?"":" • "+tag)+"\nحجم التنزيل: "+human(asset.optLong("size",0))+
-                        "\n\nسيتم التحقق من هوية التطبيق وتوقيعه قبل فتح مثبت أندرويد.";
-                    new AlertDialog.Builder(activity).setTitle(app.optString("name","تحديث التطبيق"))
-                        .setMessage(message).setNegativeButton("لاحقًا",null)
-                        .setPositiveButton("تنزيل", (d,w)->startDownload(activity,app,asset,url,release.optString("_store_signer_sha256","")))
-                        .show();
+                    showUpdateConfirmation(activity,app.optString("name","تحديث التطبيق"),installedVersion,
+                        available,asset.optLong("size",0),()->startDownload(activity,app,asset,url,release.optString("_store_signer_sha256","")));
                 });
             }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->toast(activity,msg));}
         });
+    }
+
+    private static int dialogDp(Activity a,float value){return (int)(value*a.getResources().getDisplayMetrics().density+.5f);}
+    private static android.graphics.drawable.GradientDrawable dialogShape(Activity a,int color,int radius){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dialogDp(a,radius));return d;
+    }
+    private static android.widget.TextView dialogLabel(Activity a,String value,int size,int color,boolean bold){
+        android.widget.TextView t=new android.widget.TextView(a);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+        if(bold)t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);return t;
+    }
+    private static void showUpdateConfirmation(Activity a,String appName,String installed,String available,long bytes,Runnable download){
+        final AlertDialog dialog=new AlertDialog.Builder(a).create();
+        android.widget.LinearLayout root=new android.widget.LinearLayout(a);root.setOrientation(1);
+        root.setPadding(dialogDp(a,18),dialogDp(a,18),dialogDp(a,18),dialogDp(a,16));
+        root.setBackground(dialogShape(a,android.graphics.Color.rgb(248,249,255),22));root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        android.widget.TextView title=dialogLabel(a,appName,19,android.graphics.Color.rgb(35,45,70),true);title.setGravity(android.view.Gravity.CENTER);
+        root.addView(title,new android.widget.LinearLayout.LayoutParams(-1,-2));
+        android.widget.TextView subtitle=dialogLabel(a,"تحديث جديد متاح",12,android.graphics.Color.rgb(40,145,105),true);subtitle.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams sp=new android.widget.LinearLayout.LayoutParams(-1,-2);sp.topMargin=dialogDp(a,5);root.addView(subtitle,sp);
+        android.widget.LinearLayout versions=new android.widget.LinearLayout(a);versions.setOrientation(1);
+        versions.setPadding(dialogDp(a,13),dialogDp(a,10),dialogDp(a,13),dialogDp(a,10));versions.setBackground(dialogShape(a,android.graphics.Color.rgb(235,239,250),15));
+        android.widget.TextView old=dialogLabel(a,"الإصدار المثبّت  •  "+installed,12,android.graphics.Color.rgb(80,90,113),false);
+        old.setTextDirection(android.view.View.TEXT_DIRECTION_FIRST_STRONG);versions.addView(old);
+        android.widget.TextView next=dialogLabel(a,"الإصدار المتاح  •  "+available,13,android.graphics.Color.rgb(39,53,83),true);
+        next.setTextDirection(android.view.View.TEXT_DIRECTION_FIRST_STRONG);android.widget.LinearLayout.LayoutParams np=new android.widget.LinearLayout.LayoutParams(-1,-2);np.topMargin=dialogDp(a,8);versions.addView(next,np);
+        android.widget.TextView size=dialogLabel(a,"حجم التنزيل  •  "+human(bytes),12,android.graphics.Color.rgb(80,90,113),false);
+        android.widget.LinearLayout.LayoutParams zp=new android.widget.LinearLayout.LayoutParams(-1,-2);zp.topMargin=dialogDp(a,8);versions.addView(size,zp);
+        android.widget.LinearLayout.LayoutParams vp=new android.widget.LinearLayout.LayoutParams(-1,-2);vp.topMargin=dialogDp(a,14);root.addView(versions,vp);
+        android.widget.TextView note=dialogLabel(a,"سيتم التحقق من هوية التطبيق وسلامة التوقيع قبل التثبيت. لن يُحذف التطبيق الحالي تلقائيًا.",11,android.graphics.Color.rgb(83,92,113),false);
+        note.setGravity(android.view.Gravity.CENTER);note.setLineSpacing(dialogDp(a,3),1f);
+        android.widget.LinearLayout.LayoutParams np2=new android.widget.LinearLayout.LayoutParams(-1,-2);np2.topMargin=dialogDp(a,12);root.addView(note,np2);
+        android.widget.LinearLayout buttons=new android.widget.LinearLayout(a);buttons.setOrientation(0);buttons.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+        android.widget.TextView later=dialogLabel(a,"لاحقًا",13,android.graphics.Color.rgb(70,80,103),true);later.setGravity(android.view.Gravity.CENTER);
+        later.setPadding(0,dialogDp(a,12),0,dialogDp(a,12));later.setBackground(dialogShape(a,android.graphics.Color.rgb(230,233,243),13));
+        android.widget.TextView go=dialogLabel(a,"تنزيل التحديث",13,android.graphics.Color.WHITE,true);go.setGravity(android.view.Gravity.CENTER);
+        go.setPadding(0,dialogDp(a,12),0,dialogDp(a,12));go.setBackground(dialogShape(a,android.graphics.Color.rgb(76,103,173),13));
+        android.widget.LinearLayout.LayoutParams bp=new android.widget.LinearLayout.LayoutParams(0,-2,1);bp.setMargins(0,dialogDp(a,14),dialogDp(a,6),0);buttons.addView(go,bp);
+        android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dialogDp(a,6),dialogDp(a,14),0,0);buttons.addView(later,lp);
+        root.addView(buttons);later.setOnClickListener(v->dialog.dismiss());go.setOnClickListener(v->{dialog.dismiss();download.run();});
+        dialog.setView(root);dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(a.getResources().getDisplayMetrics().widthPixels*.90f),-2);}
     }
 
     private static void startDownload(Activity activity,JSONObject app,JSONObject asset,String url,String signerSha256){
