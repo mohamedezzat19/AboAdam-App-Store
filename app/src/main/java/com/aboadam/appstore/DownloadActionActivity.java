@@ -32,17 +32,46 @@ public final class DownloadActionActivity extends Activity {
         filePath=i.getStringExtra("file");packageName=i.getStringExtra("package");appName=i.getStringExtra("name");
         signatureMismatch=i.getBooleanExtra("signature_mismatch",false);
         if(filePath==null){finish();return;}
-        if(signatureMismatch){
-            new android.app.AlertDialog.Builder(this).setTitle("اختلاف توقيع التطبيق")
-                    .setMessage("توقيع النسخة الجديدة مختلف عن توقيع التطبيق المثبّت. لا يستطيع Android تثبيتها كتحديث عادي.\n\nإذا اخترت حذف التطبيق القديم، قد تفقد بياناته وإعداداته. لن يبدأ الحذف إلا بعد موافقتك، وبعدها سيفتح مثبت Android لتثبيت النسخة الجديدة.")
-                    .setNegativeButton("الاحتفاظ بالتطبيق القديم",(d,w)->finish())
-                    .setNeutralButton("حذف ملف APK", (d,w)->{new File(filePath).delete();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);finish();})
-                    .setPositiveButton("حذف القديم وتثبيت الجديد",(d,w)->uninstallOld())
-                    .setOnCancelListener(d->finish()).show();
-        }else install();
+        if(signatureMismatch)showSignatureMismatchDialog();else install();
     }
     @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;if(isInstalledVersion(packageName,expectedVersionCode)){androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();Toast.makeText(this,"تم تثبيت "+appName+" بنجاح.",Toast.LENGTH_LONG).show();}else{Toast.makeText(this,"لم يكتمل التثبيت. ملف APK ما زال محفوظًا في الإشعار لتجربة التثبيت مرة أخرى.",Toast.LENGTH_LONG).show();}finish();}}
     private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);return version<0||p.versionCode>=version;}catch(Exception e){return false;}}
+    private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
+    private android.graphics.drawable.GradientDrawable panel(int color,int radius){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
+    }
+    private android.widget.TextView actionText(String value,int bg,int fg){
+        android.widget.TextView v=new android.widget.TextView(this);v.setText(value);v.setTextColor(fg);v.setTextSize(13);
+        v.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);v.setGravity(android.view.Gravity.CENTER);
+        v.setPadding(dp(8),dp(11),dp(8),dp(11));v.setBackground(panel(bg,13));return v;
+    }
+    private void showSignatureMismatchDialog(){
+        final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).create();
+        android.widget.LinearLayout root=new android.widget.LinearLayout(this);root.setOrientation(1);
+        root.setPadding(dp(18),dp(18),dp(18),dp(16));root.setBackground(panel(android.graphics.Color.rgb(248,249,255),22));
+        android.widget.TextView icon=new android.widget.TextView(this);icon.setText("!");icon.setTextSize(26);icon.setTextColor(-1);
+        icon.setTypeface(null,android.graphics.Typeface.BOLD);icon.setGravity(android.view.Gravity.CENTER);
+        icon.setBackground(panel(android.graphics.Color.rgb(190,75,86),30));
+        android.widget.LinearLayout.LayoutParams ip=new android.widget.LinearLayout.LayoutParams(dp(52),dp(52));ip.gravity=android.view.Gravity.CENTER_HORIZONTAL;root.addView(icon,ip);
+        android.widget.TextView title=new android.widget.TextView(this);title.setText("توقيع مختلف للتطبيق");title.setTextColor(android.graphics.Color.rgb(35,45,70));
+        title.setTextSize(19);title.setTypeface(null,android.graphics.Typeface.BOLD);title.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams tp=new android.widget.LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(12);root.addView(title,tp);
+        android.widget.TextView message=new android.widget.TextView(this);
+        message.setText("النسخة الجديدة موقّعة بمفتاح مختلف، لذلك لا يمكن تثبيتها كتحديث عادي.\\n\\nإذا حذفت النسخة القديمة فقد تفقد بيانات التطبيق وإعداداته. لن يحدث أي حذف قبل موافقتك، وبعدها سيفتح مثبت Android.");
+        message.setTextColor(android.graphics.Color.rgb(77,86,108));message.setTextSize(13);message.setGravity(android.view.Gravity.CENTER);
+        message.setLineSpacing(dp(4),1f);android.widget.LinearLayout.LayoutParams mp=new android.widget.LinearLayout.LayoutParams(-1,-2);mp.topMargin=dp(10);root.addView(message,mp);
+        android.widget.TextView keep=actionText("الاحتفاظ بالتطبيق القديم",android.graphics.Color.rgb(76,103,173),-1);
+        android.widget.TextView remove=actionText("حذف القديم وتثبيت الجديد",android.graphics.Color.rgb(190,75,86),-1);
+        android.widget.TextView discard=actionText("حذف ملف APK فقط",android.graphics.Color.rgb(232,235,244),android.graphics.Color.rgb(67,76,99));
+        android.widget.LinearLayout.LayoutParams kp=new android.widget.LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(9);root.addView(keep,kp);
+        android.widget.LinearLayout.LayoutParams rp=new android.widget.LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(7);root.addView(remove,rp);
+        android.widget.LinearLayout.LayoutParams dp2=new android.widget.LinearLayout.LayoutParams(-1,-2);dp2.topMargin=dp(7);root.addView(discard,dp2);
+        keep.setOnClickListener(v->dialog.dismiss());remove.setOnClickListener(v->{dialog.dismiss();uninstallOld();});
+        discard.setOnClickListener(v->{new File(filePath).delete();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);dialog.dismiss();finish();});
+        dialog.setView(root);dialog.setCancelable(true);dialog.setOnCancelListener(d->finish());dialog.show();
+        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.90f),-2);}
+    }
+
     private void uninstallOld(){
         try{Intent i=new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+packageName));startActivityForResult(i,44);}
         catch(Exception e){Toast.makeText(this,"تعذر فتح شاشة إزالة التطبيق: "+e.getMessage(),Toast.LENGTH_LONG).show();finish();}
