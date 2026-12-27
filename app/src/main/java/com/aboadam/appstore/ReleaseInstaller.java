@@ -357,6 +357,13 @@ final class ReleaseInstaller {
         }catch(Exception e){toast(activity,"تعذر بدء التنزيل: "+e.getMessage());}
     }
 
+    static String notificationReleaseVersion(JSONObject release){
+        String label=release.optString("_store_version_name","").trim();
+        if(label.isEmpty())label=firstReleaseVersionLine(release);
+        if(label.isEmpty())label=release.optString("name",release.optString("tag_name","إصدار متاح"));
+        return label;
+    }
+
     static String displayReleaseVersion(JSONObject release){
         String label=release.optString("_store_version_name","").trim();
         if(label.isEmpty())label=firstReleaseVersionLine(release);
