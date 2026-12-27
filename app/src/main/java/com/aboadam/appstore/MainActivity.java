@@ -235,6 +235,14 @@ public class MainActivity extends Activity {
         TextView hiddenSub=text("إظهار التطبيقات التي أخفيتها أو إدارتها",11,soft,false);
         addSettingsItem(card,"◉",hidden,hiddenSub,()->{dialog.dismiss();showHiddenApps();});
 
+        TextView scanTitle=text("فحص تحديثات التطبيقات الآن",14,ink,true);
+        TextView scanSub=text("ابحث عن أحدث الإصدارات للتطبيقات الموجودة في المتجر",11,soft,false);
+        addSettingsItem(card,"↻",scanTitle,scanSub,()->{
+            dialog.dismiss();
+            ReleaseInstaller.checkAll(this,apps);
+        });
+
+
         android.widget.Switch updates=new android.widget.Switch(this);
         updates.setText("إشعارات التحديثات");
         updates.setTextColor(ink);updates.setTextSize(14);
@@ -260,6 +268,13 @@ public class MainActivity extends Activity {
         TextView installSub=text("إدارة إذن تثبيت ملفات APK من المتجر",11,soft,false);
         addSettingsItem(card,"⬇",installTitle,installSub,()->{
             if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+        });
+
+        TextView appSettingsTitle=text("معلومات التطبيق والأذونات",14,ink,true);
+        TextView appSettingsSub=text("إدارة البطارية والبيانات والأذونات من إعدادات Android",11,soft,false);
+        addSettingsItem(card,"⚙",appSettingsTitle,appSettingsSub,()->{
+            Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));
+            startActivity(i);
         });
         TextView aboutTitle=text("عن AboAdam App Store",14,ink,true);
         TextView aboutSub=text("الإصدار "+version+" • تنزيلات موثوقة ومتابعة التثبيت",11,soft,false);
