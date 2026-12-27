@@ -24,7 +24,7 @@ public final class DownloadService extends Service {
     private Thread worker;
     private File apkFile;
     private String appName="تطبيق AboAdam";
-    private String packageName="", digest="";
+    private String packageName="", digest="", expectedSignerSha256="";
     private long expectedSize=-1;
     private String url="", repository="";
     private int lastProgress=-1;
@@ -38,6 +38,7 @@ public final class DownloadService extends Service {
             android.content.SharedPreferences p=getSharedPreferences("download_state",MODE_PRIVATE);
             url=p.getString("url",null);repository=p.getString("repository",null);packageName=p.getString("package",null);
             appName=p.getString("name","تطبيق AboAdam");expectedSize=p.getLong("size",-1);digest=p.getString("digest","");
+            expectedSignerSha256=p.getString("signer_sha256","");
             if(url==null||repository==null||packageName==null){stopSelf();return START_NOT_STICKY;}
             File dir=new File(getFilesDir(),"apk");if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
@@ -49,8 +50,9 @@ public final class DownloadService extends Service {
             url=intent.getStringExtra("url"); repository=intent.getStringExtra("repository");
             packageName=intent.getStringExtra("package"); appName=intent.getStringExtra("name");
             expectedSize=intent.getLongExtra("size",-1); digest=intent.getStringExtra("digest");
+            expectedSignerSha256=intent.getStringExtra("signer_sha256");if(expectedSignerSha256==null)expectedSignerSha256="";
             if(url==null||!url.startsWith("https://github.com/")||packageName==null||repository==null){stopSelf();return START_NOT_STICKY;}
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
             File dir=new File(getFilesDir(),"apk");
             if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
@@ -93,6 +95,8 @@ public final class DownloadService extends Service {
             if(current!=null){
                 if(!sameSigner(current,archive))throw new SecurityException("تم رفض التحديث: شهادة توقيع APK مختلفة عن التطبيق المثبّت. لم يتم حذف التطبيق أو استبداله.");
                 if(archive.versionCode<=current.versionCode)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
+            }else if(!expectedSignerSha256.isEmpty()&&!matchesSigner(archive,expectedSignerSha256)){
+                throw new SecurityException("تم رفض التثبيت الأول: بصمة توقيع APK لا تطابق بصمة الناشر الموثوقة في ملف الإصدار.");
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
@@ -116,21 +120,27 @@ public final class DownloadService extends Service {
         catch(SecurityException e){
             String msg=e.getMessage()==null?"تم رفض ملف APK لأسباب أمنية.":e.getMessage();
             // The package ID and optional digest have already been verified. Preserve the complete APK
-            // before offering the user the explicit uninstall-and-reinstall path.
+            // before offering either the signer-mismatch choice or a first-install trust failure.
             File verifiedApk=apkFile;
             if(!verifiedApk.exists()&&part.exists()&&!part.renameTo(verifiedApk))verifiedApk=part;
-            Intent resolve=new Intent(this,DownloadActionActivity.class);resolve.setAction(DownloadActionActivity.ACTION_INSTALL);
-            resolve.putExtra("file",verifiedApk.getAbsolutePath());resolve.putExtra("package",packageName);
-            resolve.putExtra("name",appName);resolve.putExtra("signature_mismatch",true);
-            PendingIntent decision=PendingIntent.getActivity(this,7306,resolve,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Intent remove=new Intent(this,DownloadActionActivity.class);remove.setAction(DownloadActionActivity.ACTION_DELETE);
             remove.putExtra("file",verifiedApk.getAbsolutePath());
             PendingIntent delete=PendingIntent.getActivity(this,7307,remove,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            NotificationCompat.Builder b=base(appName+" — اختلاف في التوقيع",msg).setOngoing(false).setAutoCancel(false)
-                    .setContentIntent(decision)
-                    .addAction(android.R.drawable.ic_menu_manage,"خيارات التثبيت",decision)
-                    .addAction(android.R.drawable.ic_menu_delete,"حذف ملف APK",delete);
-            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
+            if(installedInfo(packageName)==null){
+                NotificationCompat.Builder b=base(appName+" — تم رفض التثبيت",msg).setOngoing(false).setAutoCancel(false)
+                        .addAction(android.R.drawable.ic_menu_delete,"حذف ملف APK",delete);
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
+            }else{
+                Intent resolve=new Intent(this,DownloadActionActivity.class);resolve.setAction(DownloadActionActivity.ACTION_INSTALL);
+                resolve.putExtra("file",verifiedApk.getAbsolutePath());resolve.putExtra("package",packageName);
+                resolve.putExtra("name",appName);resolve.putExtra("signature_mismatch",true);
+                PendingIntent decision=PendingIntent.getActivity(this,7306,resolve,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                NotificationCompat.Builder b=base(appName+" — اختلاف في التوقيع",msg).setOngoing(false).setAutoCancel(false)
+                        .setContentIntent(decision)
+                        .addAction(android.R.drawable.ic_menu_manage,"خيارات التثبيت",decision)
+                        .addAction(android.R.drawable.ic_menu_delete,"حذف ملف APK",delete);
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
+            }
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
         }
         catch(Exception e){
@@ -175,6 +185,15 @@ public final class DownloadService extends Service {
         String[] sx=new String[x.length],sy=new String[y.length];
         for(int i=0;i<x.length;i++){sx[i]=sha(x[i].toByteArray());sy[i]=sha(y[i].toByteArray());}
         java.util.Arrays.sort(sx);java.util.Arrays.sort(sy);return java.util.Arrays.equals(sx,sy);
+    }
+    private boolean matchesSigner(PackageInfo apk,String expected)throws Exception{
+        android.content.pm.Signature[] signatures;
+        if(Build.VERSION.SDK_INT>=28){if(apk.signingInfo==null)return false;signatures=apk.signingInfo.getApkContentsSigners();}
+        else signatures=apk.signatures;
+        if(signatures==null)return false;
+        for(android.content.pm.Signature signature:signatures)
+            if(sha(signature.toByteArray()).equalsIgnoreCase(expected.replace(":","").trim()))return true;
+        return false;
     }
     private String sha(byte[] b)throws Exception{byte[] d=MessageDigest.getInstance("SHA-256").digest(b);StringBuilder s=new StringBuilder();for(byte x:d)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
     @Override public IBinder onBind(Intent i){return null;}
