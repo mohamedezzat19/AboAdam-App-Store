@@ -5,7 +5,6 @@
   "type": "object",
   "required": [
     "schema",
-    "appId",
     "packageName",
     "versionCode",
     "versionName",
@@ -39,6 +38,20 @@
     "releaseNotes": {
       "type": "string"
     },
+    "channel": {
+      "enum": [
+        "stable",
+        "preview"
+      ]
+    },
+    "coreRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "minSdk": {
+      "type": "integer",
+      "minimum": 1
+    },
     "assets": {
       "type": "object",
       "minProperties": 1,
@@ -58,6 +71,10 @@
             "pattern": "^[A-Fa-f0-9]{64}$"
           },
           "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
             "type": "integer",
             "minimum": 1
           }
