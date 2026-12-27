@@ -369,7 +369,7 @@ public class MainActivity extends Activity {
         if(actual!=null||artwork!=0)iconFrame.addView(icon,new FrameLayout.LayoutParams(-1,-1));
         header.addView(iconFrame,new LinearLayout.LayoutParams(dp(66),dp(66)));
         LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(dp(13),0,dp(4),0);header.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-        TextView title=text(name,16,white,true);title.setMaxLines(1);info.addView(title);
+        TextView title=text(name,16,white,true);title.setMaxLines(1);title.setTextDirection(View.TEXT_DIRECTION_LTR);title.setGravity(Gravity.START);info.addView(title);
         TextView category=text(app.optString("category"),11,muted,false);category.setPadding(0,dp(4),0,dp(4));info.addView(category);
         String installedLabel=installed?"الإصدار المثبّت: "+(installedInfo.versionName==null?"غير معروف":installedInfo.versionName)+" ("+installedInfo.versionCode+")":"غير مثبّت";
         TextView state=text(installedLabel,10,installed?Color.rgb(105,226,190):Color.rgb(178,191,224),true);info.addView(state);
@@ -434,7 +434,12 @@ public class MainActivity extends Activity {
         description.setPadding(dp(3),dp(15),dp(3),dp(14));body.addView(description);
         TextView detailsTitle=text("معلومات التطبيق",14,Color.rgb(37,49,76),true);detailsTitle.setPadding(0,dp(5),0,dp(7));body.addView(detailsTitle);
         addInfo(body,"الإصدار المثبّت",current==null?"غير مثبت":((current.versionName==null?"":current.versionName)+" • "+current.versionCode));
-        TextView available=text("الإصدار المتاح: جارٍ التحقق…",12,Color.rgb(75,87,112),false);available.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);available.setGravity(Gravity.START);available.setPadding(0,dp(7),0,dp(7));body.addView(available);
+        LinearLayout availableRow=new LinearLayout(this);availableRow.setGravity(Gravity.CENTER_VERTICAL);availableRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView availableLabel=text("الإصدار المتاح",12,Color.rgb(75,87,112),false);availableLabel.setGravity(Gravity.END);
+        TextView availableValue=text("جارٍ التحقق…",12,Color.rgb(45,55,79),true);availableValue.setTextDirection(View.TEXT_DIRECTION_LTR);availableValue.setGravity(Gravity.START);
+        availableRow.addView(availableLabel,new LinearLayout.LayoutParams(dp(112),-2));
+        availableRow.addView(availableValue,new LinearLayout.LayoutParams(0,-2,1));
+        availableRow.setPadding(0,dp(7),0,dp(7));body.addView(availableRow);
         addInfo(body,"إصدار أندرويد الأدنى",app.optString("minAndroid","غير محدد"));
         addInfo(body,"معرّف التطبيق",pkg);addInfo(body,"المستودع",app.optString("repository",""));
         TextView featuresTitle=text("مميزات التطبيق",14,Color.rgb(37,49,76),true);featuresTitle.setPadding(0,dp(15),0,dp(6));body.addView(featuresTitle);
@@ -465,9 +470,9 @@ public class MainActivity extends Activity {
                 else primary.setText(hasUpdate?"تحديث":"فتح");
                 primary.setBackground(round(!installed?accent:hasUpdate?Color.rgb(36,157,111):Color.rgb(69,105,177),13));
                 String sizeText=size>0?" • "+String.format(Locale.US,"%.1f MB",size/1048576d):"";
-                available.setText((installed?(hasUpdate?"الإصدار المتاح: ":"آخر إصدار: "):"آخر إصدار متاح: ")+version+sizeText);
+                availableLabel.setText(installed?(hasUpdate?"الإصدار المتاح":"آخر إصدار"):"آخر إصدار متاح");availableValue.setText(version+sizeText);
             }
-            public void onError(String message){updateAvailable[0]=false;available.setText("تعذّر التحقق من الإصدار: "+message);}
+            public void onError(String message){updateAvailable[0]=false;availableLabel.setText("حالة التحقق");availableValue.setText(message);}
         });
         Set<String> hiddenIds=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
         boolean currentlyHidden=hiddenIds.contains(app.optString("id"));
