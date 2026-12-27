@@ -76,10 +76,25 @@ public final class DownloadService extends Service {
             boolean append=existing>0&&code==206;
             if(append){
                 String contentRange=c.getHeaderField("Content-Range");
-                String expectedPrefix="bytes "+existing+"-";
-                if(contentRange==null||!contentRange.startsWith(expectedPrefix)){
+                java.util.regex.Matcher range=java.util.regex.Pattern
+                        .compile("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$",java.util.regex.Pattern.CASE_INSENSITIVE)
+                        .matcher(contentRange==null?"":contentRange.trim());
+                boolean validRange=false;
+                if(range.matches()){
+                    try{
+                        long start=Long.parseLong(range.group(1));
+                        long end=Long.parseLong(range.group(2));
+                        long declaredTotal="*".equals(range.group(3))?-1:Long.parseLong(range.group(3));
+                        long responseLength=c.getContentLengthLong();
+                        validRange=start==existing&&end>=start
+                                &&(declaredTotal<0||end<declaredTotal)
+                                &&(responseLength<0||responseLength==end-start+1)
+                                &&(expectedSize<=0||declaredTotal<0||declaredTotal==expectedSize);
+                    }catch(NumberFormatException ignored){validRange=false;}
+                }
+                if(!validRange){
                     c.disconnect();
-                    throw new IOException("تعذر التأكد من موضع استكمال التنزيل؛ احتفظنا بالجزء السابق لحين إعادة المحاولة بأمان.");
+                    throw new IOException("بيانات استكمال التنزيل غير متطابقة؛ احتفظنا بالجزء السابق ولم نلحق به بيانات غير مؤكدة.");
                 }
             }else if(existing>0){
                 // The server ignored Range and returned a full response: restart cleanly, never append twice.
