@@ -95,6 +95,10 @@ final class ReleaseInstaller {
                     if(asset==null){report.append("— ").append(app.optString("name")).append(" • لا يوجد APK\n");continue;}
                     PackageInfo installed=installedInfo(activity.getPackageManager(),app.optString("packageName",""));
                     String tag=release.optString("tag_name","إصدار متاح");
+                    if(installed!=null&&!canCompareVersions(release,installed)){
+                        report.append("! ").append(app.optString("name")).append(" • بيانات رقم الإصدار غير كافية للمقارنة\\n");
+                        continue;
+                    }
                     if(installed==null){
                         ready.add(app);
                         report.append("＋ ").append(app.optString("name")).append(" • غير مثبت — متاح للتثبيت (").append(tag).append(")\n");
