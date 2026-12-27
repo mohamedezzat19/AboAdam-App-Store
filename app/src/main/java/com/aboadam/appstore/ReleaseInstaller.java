@@ -38,10 +38,18 @@ final class ReleaseInstaller {
                 if(asset==null)throw new IOException("لا يوجد APK في الإصدار المنشور.");
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
                 String available=displayReleaseVersion(release);
+                if(installed!=null&&!canCompareVersions(release,installed))
+                    throw new IOException("آخر إصدار منشور لا يحتوي رقم إصدار يمكن مقارنته بالإصدار المثبّت. راجع بيانات Release قبل اعتباره تحديثًا أو أحدث إصدار.");
                 boolean update=installed==null || isNewerRelease(release,installed);
                 MAIN.post(()->{if(!activity.isFinishing())callback.onResult(update,available,asset.optLong("size",0));});
             }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->{if(!activity.isFinishing())callback.onError(msg);});}
         });
+    }
+
+    private static boolean canCompareVersions(JSONObject release,PackageInfo installed){
+        if(releaseVersionCode(release)>=0)return true;
+        String remote=release.optString("name","")+" "+release.optString("tag_name","")+" "+release.optString("body","");
+        return versionParts(remote)!=null&&installed.versionName!=null&&versionParts(installed.versionName)!=null;
     }
 
     static boolean isNewerRelease(JSONObject release,PackageInfo installed){
@@ -56,7 +64,7 @@ final class ReleaseInstaller {
     }
     private static long releaseVersionCode(JSONObject release){
         String body=release.optString("body","");
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)versionCode\\s*[:=]\\s*(\\d+)").matcher(body);
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)version\\s*[_ ]?code\\s*[:=]\\s*(\\d+)").matcher(body);
         if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
         String tag=release.optString("tag_name","");
         m=java.util.regex.Pattern.compile("(?i)(?:^|[-_])(?:cast|receiver)?[-_]?build[-_](\\d+)$").matcher(tag);
@@ -122,6 +130,8 @@ final class ReleaseInstaller {
                 String url=asset.optString("browser_download_url","");
                 if(!url.startsWith("https://github.com/"))throw new IOException("رابط APK غير موثوق.");
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
+                if(installed!=null&&!canCompareVersions(release,installed))
+                    throw new IOException("لا يمكن مقارنة الإصدار المنشور بالإصدار المثبّت؛ بيانات رقم الإصدار غير مكتملة.");
                 if(installed!=null&&!isNewerRelease(release,installed)){
                     MAIN.post(()->toast(activity,"التطبيق مثبت بالفعل على أحدث إصدار. لن يتم تنزيل نسخة مساوية أو أقدم."));
                     return;
