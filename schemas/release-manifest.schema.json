@@ -81,6 +81,48 @@
         },
         "additionalProperties": false
       }
+    },
+    "delta": {
+      "type": "object",
+      "required": [
+        "format",
+        "baseVersionCode",
+        "baseSha256",
+        "url",
+        "sha256",
+        "sizeBytes",
+        "targetSha256"
+      ],
+      "properties": {
+        "format": {
+          "const": "AOD1"
+        },
+        "baseVersionCode": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "baseSha256": {
+          "type": "string",
+          "pattern": "^[A-Fa-f0-9]{64}$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[A-Fa-f0-9]{64}$"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "targetSha256": {
+          "type": "string",
+          "pattern": "^[A-Fa-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
