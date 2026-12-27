@@ -250,10 +250,10 @@ public class MainActivity extends Activity {
             if(!"all".equals(selectedGroup)&&!selectedGroup.equals(app.optString("group")))continue;
             Set<String> hiddenForList=storePrefs.getStringSet("hidden_apps",new HashSet<>());
             boolean isHidden=hiddenForList.contains(app.optString("id"));
+            boolean isInstalled=packageInfo(pkg)!=null;
+            if(!isHidden){if(isInstalled)installedCount++;else notInstalledCount++;}
             if("hidden".equals(selectedInstallFilter)){if(!isHidden)continue;}
             else if(isHidden)continue;
-            boolean isInstalled=packageInfo(pkg)!=null;
-            if(isInstalled)installedCount++;else notInstalledCount++;
             if("installed".equals(selectedInstallFilter)&&!isInstalled)continue;
             if("not_installed".equals(selectedInstallFilter)&&isInstalled)continue;
             String hay=(app.optString("name")+" "+app.optString("description")+" "+app.optString("category")+" "+pkg).toLowerCase(Locale.ROOT);
