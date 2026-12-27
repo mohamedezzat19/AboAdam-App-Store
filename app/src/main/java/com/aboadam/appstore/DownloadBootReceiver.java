@@ -30,6 +30,7 @@ public final class DownloadBootReceiver extends BroadcastReceiver {
         String repository = state.getString("repository", null);
         String packageName = state.getString("package", null);
         String appName = state.getString("name", "تطبيق AboAdam");
+        boolean verifiedReady = state.getBoolean("verified_ready", false);
         if (repository == null || packageName == null) return;
 
         File dir = new File(context.getFilesDir(), "apk");
@@ -39,7 +40,7 @@ public final class DownloadBootReceiver extends BroadcastReceiver {
 
         // A verified APK is ready to install; otherwise offer safe resume only
         // when an actual partial file exists.
-        boolean ready = apk.isFile() && apk.length() > 0;
+        boolean ready = verifiedReady && apk.isFile() && apk.length() > 0;
         boolean resumable = !ready && part.isFile() && part.length() > 0;
         if (!ready && !resumable) return;
 
