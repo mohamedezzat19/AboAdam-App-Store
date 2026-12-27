@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "product": "AboAdam App Store",
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "apps": [
     {
       "id": "share",
@@ -34,7 +34,7 @@
       "id": "vpn",
       "name": "AboAdam VPN",
       "repository": "mohamedezzat19/AboEzzat-VPN",
-      "packageName": "io.nekohasekai.sagernet",
+      "packageName": "com.aboezzat.proxy",
       "packageVerified": true,
       "status": "catalogued",
       "description": "عميل Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box."
