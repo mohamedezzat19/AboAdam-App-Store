@@ -207,23 +207,78 @@ public class MainActivity extends Activity {
     private void showSettings(){
         String version="غير معروف";
         try{PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);version=p.versionName+" ("+p.versionCode+")";}catch(Exception ignored){}
-        final String storeVersion=version;
-        String[] options={"إدارة التطبيقات المخفية","إعدادات الإشعارات","السماح بتثبيت التطبيقات","معلومات المتجر"};
-        new AlertDialog.Builder(this).setTitle("إعدادات المتجر")
-            .setItems(options,(d,w)->{
-                if(w==0)showHiddenApps();
-                else if(w==1){
-                    Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-                    i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);
-                }else if(w==2){
-                    if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
-                    else Toast.makeText(this,"التثبيت من هذا المصدر مدعوم تلقائيًا على هذا الإصدار.",Toast.LENGTH_SHORT).show();
-                }else{
-                    String info="AboAdam App Store\nالإصدار: "+storeVersion+
-                        "\n\nالتنزيلات تستمر في الخلفية مع إشعار تقدم. بعد الاكتمال يبقى الإشعار حتى تثبيت APK أو حذفه.";
-                    new AlertDialog.Builder(this).setTitle("عن المتجر").setMessage(info).setPositiveButton("إغلاق",null).show();
-                }
-            }).setNegativeButton("إغلاق",null).show();
+        int ink=Color.rgb(35,46,72),soft=Color.rgb(104,116,143);
+        AlertDialog dialog=new AlertDialog.Builder(this).create();
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);
+        root.setPadding(dp(18),dp(16),dp(18),dp(14));
+        root.setBackground(round(Color.rgb(247,249,255),22));
+        TextView title=text("إعدادات المتجر",20,ink,true);root.addView(title);
+        TextView subtitle=text("تحكم في التنبيهات والتثبيت وتجربة المتجر",12,soft,false);
+        LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(4);root.addView(subtitle,subp);
+        LinearLayout card=new LinearLayout(this);card.setOrientation(1);
+        card.setPadding(dp(12),dp(5),dp(12),dp(5));
+        card.setBackground(round(Color.WHITE,17));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(15);root.addView(card,cp);
+
+        TextView hidden=text("إدارة التطبيقات المخفية",14,ink,true);
+        TextView hiddenSub=text("إظهار التطبيقات التي أخفيتها أو إدارتها",11,soft,false);
+        addSettingsItem(card,"◉",hidden,hiddenSub,()->{dialog.dismiss();showHiddenApps();});
+
+        android.widget.Switch updates=new android.widget.Switch(this);
+        updates.setText("إشعارات التحديثات");
+        updates.setTextColor(ink);updates.setTextSize(14);
+        updates.setChecked(storePrefs.getBoolean("update_alerts_enabled",true));
+        updates.setOnCheckedChangeListener((button,checked)->storePrefs.edit().putBoolean("update_alerts_enabled",checked).apply());
+        LinearLayout toggleRow=new LinearLayout(this);toggleRow.setGravity(Gravity.CENTER_VERTICAL);
+        toggleRow.setPadding(dp(5),dp(12),dp(5),dp(12));
+        TextView toggleIcon=text("♢",20,Color.rgb(89,91,166),true);
+        toggleRow.addView(toggleIcon,new LinearLayout.LayoutParams(dp(34),-2));
+        toggleRow.addView(updates,new LinearLayout.LayoutParams(0,-2,1));
+        card.addView(toggleRow);
+        TextView updateHint=text("تنبيه مختصر عند صدور إصدار جديد لأي تطبيق مثبت",10,soft,false);
+        updateHint.setPadding(dp(39),0,0,dp(9));card.addView(updateHint);
+        addSettingsDivider(card);
+
+        TextView notificationTitle=text("إعدادات إشعارات Android",14,ink,true);
+        TextView notificationSub=text("التحكم في صوت وإظهار إشعارات التحديث والتنزيل",11,soft,false);
+        addSettingsItem(card,"♧",notificationTitle,notificationSub,()->{
+            Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);
+        });
+        TextView installTitle=text("السماح بتثبيت التطبيقات",14,ink,true);
+        TextView installSub=text("إدارة إذن تثبيت ملفات APK من المتجر",11,soft,false);
+        addSettingsItem(card,"⬇",installTitle,installSub,()->{
+            if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+        });
+        TextView aboutTitle=text("عن AboAdam App Store",14,ink,true);
+        TextView aboutSub=text("الإصدار "+version+" • تنزيلات موثوقة ومتابعة التثبيت",11,soft,false);
+        addSettingsItem(card,"✦",aboutTitle,aboutSub,()->new AlertDialog.Builder(this)
+                .setTitle("AboAdam App Store").setMessage("الإصدار: "+version+"\n\nيتحقق المتجر من بصمة الناشر وملف التحديث قبل إتاحة تثبيت APK. التنزيلات تدعم الاستكمال في الخلفية.")
+                .setPositiveButton("إغلاق",null).show());
+
+        TextView close=text("تم",13,Color.WHITE,true);close.setGravity(Gravity.CENTER);
+        close.setBackground(round(Color.rgb(75,83,158),13));
+        LinearLayout.LayoutParams closeLp=new LinearLayout.LayoutParams(-1,dp(44));closeLp.topMargin=dp(13);root.addView(close,closeLp);
+        close.setOnClickListener(v->dialog.dismiss());
+        dialog.setView(root);dialog.show();
+        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.92f),-2);}
+    }
+
+    private void addSettingsItem(LinearLayout parent,String glyph,TextView title,TextView subtitle,Runnable action){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(5),dp(11),dp(5),dp(11));
+        TextView icon=text(glyph,20,Color.rgb(89,91,166),true);
+        row.addView(icon,new LinearLayout.LayoutParams(dp(34),-2));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(1);
+        labels.addView(title);labels.addView(subtitle);
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        TextView arrow=text("‹",24,Color.rgb(130,140,164),true);row.addView(arrow);
+        row.setOnClickListener(v->action.run());parent.addView(row);addSettingsDivider(parent);
+    }
+
+    private void addSettingsDivider(LinearLayout parent){
+        View line=new View(this);line.setBackgroundColor(Color.rgb(235,238,246));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(dp(38),0,0,0);parent.addView(line,lp);
     }
 
     private void updateFilters(){
