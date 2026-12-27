@@ -50,6 +50,7 @@ async function accessToken(account) {
 }
 async function notify(env, app, release, account) {
   const token = await accessToken(account);
+  const versionCode = await extractVersionCode(release);
   const message = {
     message:{
       topic:"aboadam-store-updates",
@@ -57,7 +58,7 @@ async function notify(env, app, release, account) {
       data:{
         app_id:app.id,app_name:app.name,package_name:app.packageName,
         version:release.name||release.tag_name||"إصدار جديد",
-        version_code:extractVersionCode(release),
+        version_code:versionCode,
         published_at:release.published_at||"",
         apk_size:String((release.assets||[]).find(a=>String(a.name||"").toLowerCase().endsWith(".apk"))?.size||0),
         tag:release.tag_name||"",release_url:release.html_url||"",repository:app.repo
@@ -77,10 +78,18 @@ function isDevelopmentRelease(release) {
   const assets = Array.isArray(release.assets) ? release.assets : [];
   return assets.length>0 && assets.every(a => /debug|dev-build|test-build/i.test(String(a.name||"")));
 }
-function extractVersionCode(release) {
+async function extractVersionCode(release) {
   const text = String(release.body||"");
   const match = text.match(/version\s*[_ ]?code\s*[:=]\s*(\d+)/i);
-  return match ? match[1] : "";
+  if (match) return match[1];
+  const asset = (release.assets||[]).find(a => /update\.json$/i.test(String(a.name||"")));
+  if (!asset || !asset.browser_download_url) return "";
+  try {
+    const response = await fetch(asset.browser_download_url,{headers:{"user-agent":"AboAdam-Push-Worker"}});
+    if (!response.ok) return "";
+    const manifest = await response.json();
+    return manifest.versionCode==null ? "" : String(manifest.versionCode);
+  } catch (_) { return ""; }
 }
 async function fetchRelease(env, repo, id) {
   const response = await fetch("https://api.github.com/repos/"+OWNER+"/"+repo+"/releases/"+id,{
