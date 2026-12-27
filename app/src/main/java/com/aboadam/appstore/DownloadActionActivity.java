@@ -34,7 +34,7 @@ public final class DownloadActionActivity extends Activity {
         if(filePath==null){finish();return;}
         if(signatureMismatch)showSignatureMismatchDialog();else install();
     }
-    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;if(isInstalledVersion(packageName,expectedVersionCode)){androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();Toast.makeText(this,"تم تثبيت "+appName+" بنجاح.",Toast.LENGTH_LONG).show();}else{Toast.makeText(this,"لم يكتمل التثبيت. ملف APK ما زال محفوظًا في الإشعار لتجربة التثبيت مرة أخرى.",Toast.LENGTH_LONG).show();}finish();}}
+    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;new android.os.Handler(getMainLooper()).postDelayed(()->{if(isInstalledVersion(packageName,expectedVersionCode)){getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).apply();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();}finish();},1200);}}
     private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);return version<0||p.versionCode>=version;}catch(Exception e){return false;}}
     private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
     private android.graphics.drawable.GradientDrawable panel(int color,int radius){
