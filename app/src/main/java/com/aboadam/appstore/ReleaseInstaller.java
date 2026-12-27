@@ -173,14 +173,49 @@ final class ReleaseInstaller {
             }
             MAIN.post(()->{
                 if(activity.isFinishing())return;
-                String[] names=new String[ready.size()];
-                for(int i=0;i<ready.size();i++)names[i]=ready.get(i).optString("name")+" — عرض الإصدار";
-                new AlertDialog.Builder(activity).setTitle("تحديثات AboAdam")
-                    .setMessage(report.length()==0?"لم يتم العثور على تطبيقات.":report.toString())
-                    .setItems(names,(d,w)->checkAndInstall(activity,ready.get(w)))
-                    .setNegativeButton("إغلاق",null).show();
+                showScanResults(activity,ready,report.toString());
             });
         });
+    }
+
+    private static void showScanResults(Activity activity,ArrayList<JSONObject> ready,String report){
+        final AlertDialog dialog=new AlertDialog.Builder(activity).create();
+        android.widget.LinearLayout root=new android.widget.LinearLayout(activity);root.setOrientation(1);
+        root.setPadding(dialogDp(activity,18),dialogDp(activity,18),dialogDp(activity,18),dialogDp(activity,16));
+        root.setBackground(dialogShape(activity,android.graphics.Color.rgb(248,249,255),22));
+        root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        android.widget.TextView title=dialogLabel(activity,"نتيجة فحص التحديثات",19,android.graphics.Color.rgb(35,45,70),true);
+        title.setGravity(android.view.Gravity.CENTER);root.addView(title);
+        android.widget.TextView summary=dialogLabel(activity,ready.size()==0?"لا توجد تحديثات أو تثبيتات جديدة":"متاح "+ready.size()+" تطبيق للتحديث أو التثبيت",12,
+            ready.size()==0?android.graphics.Color.rgb(75,91,119):android.graphics.Color.rgb(35,143,101),true);
+        summary.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams sm=new android.widget.LinearLayout.LayoutParams(-1,-2);sm.topMargin=dialogDp(activity,6);root.addView(summary,sm);
+        android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.setFillViewport(false);
+        android.widget.TextView details=dialogLabel(activity,report.isEmpty()?"لم يتم العثور على بيانات.":report,12,android.graphics.Color.rgb(67,78,101),false);
+        details.setPadding(dialogDp(activity,12),dialogDp(activity,12),dialogDp(activity,12),dialogDp(activity,12));
+        details.setBackground(dialogShape(activity,android.graphics.Color.rgb(235,239,250),15));
+        details.setTextIsSelectable(true);scroll.addView(details);
+        android.widget.LinearLayout.LayoutParams sl=new android.widget.LinearLayout.LayoutParams(-1,0,1);sl.topMargin=dialogDp(activity,13);root.addView(scroll,sl);
+        if(!ready.isEmpty()){
+            android.widget.TextView choose=dialogLabel(activity,"اختر تطبيقًا لبدء التحديث",13,android.graphics.Color.rgb(35,45,70),true);
+            android.widget.LinearLayout.LayoutParams cp=new android.widget.LinearLayout.LayoutParams(-1,-2);cp.topMargin=dialogDp(activity,11);root.addView(choose,cp);
+            for(JSONObject app:ready){
+                String name=app.optString("name","تطبيق");
+                android.widget.TextView item=dialogLabel(activity,"تنزيل تحديث  •  "+name,13,android.graphics.Color.WHITE,true);
+                item.setGravity(android.view.Gravity.CENTER);item.setPadding(dialogDp(activity,10),dialogDp(activity,11),dialogDp(activity,10),dialogDp(activity,11));
+                item.setBackground(dialogShape(activity,android.graphics.Color.rgb(76,103,173),13));
+                android.widget.LinearLayout.LayoutParams ip=new android.widget.LinearLayout.LayoutParams(-1,-2);ip.topMargin=dialogDp(activity,7);root.addView(item,ip);
+                item.setOnClickListener(v->{dialog.dismiss();checkAndInstall(activity,app);});
+            }
+        }
+        android.widget.TextView close=dialogLabel(activity,"إغلاق",13,android.graphics.Color.rgb(70,80,103),true);
+        close.setGravity(android.view.Gravity.CENTER);close.setPadding(0,dialogDp(activity,12),0,dialogDp(activity,12));
+        close.setBackground(dialogShape(activity,android.graphics.Color.rgb(230,233,243),13));
+        android.widget.LinearLayout.LayoutParams cl=new android.widget.LinearLayout.LayoutParams(-1,-2);cl.topMargin=dialogDp(activity,12);root.addView(close,cl);
+        close.setOnClickListener(v->dialog.dismiss());
+        dialog.setView(root);dialog.show();
+        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels*.92f),(int)(activity.getResources().getDisplayMetrics().heightPixels*.78f));}
     }
 
     static void checkAndInstall(Activity activity,JSONObject app){
