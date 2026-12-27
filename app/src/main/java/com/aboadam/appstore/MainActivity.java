@@ -226,10 +226,18 @@ public class MainActivity extends Activity {
         TextView title=text("إعدادات المتجر",20,ink,true);root.addView(title);
         TextView subtitle=text("تحكم في التنبيهات والتثبيت وتجربة المتجر",12,soft,false);
         LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(4);root.addView(subtitle,subp);
+        ScrollView settingsScroll=new ScrollView(this);
+        settingsScroll.setFillViewport(false);
+        settingsScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout.LayoutParams settingsScrollLp=new LinearLayout.LayoutParams(-1,0,1f);
+        settingsScrollLp.topMargin=dp(12);
+        root.addView(settingsScroll,settingsScrollLp);
+
         LinearLayout card=new LinearLayout(this);card.setOrientation(1);
         card.setPadding(dp(12),dp(5),dp(12),dp(5));
         card.setBackground(round(Color.WHITE,17));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(15);root.addView(card,cp);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+        settingsScroll.addView(card,cp);
 
         TextView hidden=text("إدارة التطبيقات المخفية",14,ink,true);
         TextView hiddenSub=text("إظهار التطبيقات التي أخفيتها أو إدارتها",11,soft,false);
@@ -287,7 +295,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams closeLp=new LinearLayout.LayoutParams(-1,dp(44));closeLp.topMargin=dp(13);root.addView(close,closeLp);
         close.setOnClickListener(v->dialog.dismiss());
         dialog.setView(root);dialog.show();
-        if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.92f),-2);}
+        if(dialog.getWindow()!=null){
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            int maxHeight=(int)(getResources().getDisplayMetrics().heightPixels*.82f);
+            dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.92f),maxHeight);
+        }
     }
 
     private void addSettingsItem(LinearLayout parent,String glyph,TextView title,TextView subtitle,Runnable action){
