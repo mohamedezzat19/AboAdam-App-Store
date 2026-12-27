@@ -191,7 +191,7 @@
       "group": "tools",
       "minAndroid": "Android 6.0+",
       "version": "1.0.25",
-      "versionCode": 1000253,
+      "versionCode": 100025,
       "description": "أداة نقر تلقائي بنقاط قابلة للتحريك وفقاعات عائمة، مع جلسات محدودة وخيارات سرعة.",
       "features": [
         "فقاعة تحكم عائمة",
