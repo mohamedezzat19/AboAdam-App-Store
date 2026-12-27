@@ -62,8 +62,18 @@ public class MainActivity extends Activity {
     private void handleUpdateIntent(Intent intent){
         if(intent==null)return;
         String id=intent.getStringExtra("update_app_id");if(id==null||id.isEmpty())return;
-        for(int i=0;i<apps.length();i++){JSONObject app=apps.optJSONObject(i);if(app!=null&&id.equals(app.optString("id"))){new android.os.Handler(getMainLooper()).postDelayed(()->showDetails(app,false,false),350);break;}}
-        intent.removeExtra("update_app_id");
+        boolean startUpdate=id.equals(intent.getStringExtra("start_update_app_id"));
+        for(int i=0;i<apps.length();i++){
+            JSONObject app=apps.optJSONObject(i);
+            if(app!=null&&id.equals(app.optString("id"))){
+                new android.os.Handler(getMainLooper()).postDelayed(()->{
+                    if(startUpdate)ReleaseInstaller.checkAndInstall(this,app);
+                    else showDetails(app,false,false);
+                },350);
+                break;
+            }
+        }
+        intent.removeExtra("update_app_id");intent.removeExtra("start_update_app_id");
     }
 
     private void disableLegacyPolling(){
