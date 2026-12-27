@@ -33,9 +33,11 @@ public final class DownloadActionActivity extends Activity {
         signatureMismatch=i.getBooleanExtra("signature_mismatch",false);
         if(filePath==null){finish();return;}
         if(signatureMismatch){
-            new android.app.AlertDialog.Builder(this).setTitle("تم رفض التحديث لأسباب أمنية")
-                    .setMessage("شهادة توقيع ملف APK مختلفة عن شهادة التطبيق المثبّت. لن يتم حذف التطبيق الحالي أو استبداله. احصل على إصدار موقّع بالمفتاح الأصلي من مستودع المطوّر.")
-                    .setPositiveButton("إغلاق",(d,w)->finish())
+            new android.app.AlertDialog.Builder(this).setTitle("اختلاف توقيع التطبيق")
+                    .setMessage("توقيع النسخة الجديدة مختلف عن توقيع التطبيق المثبّت. لا يستطيع Android تثبيتها كتحديث عادي.\n\nإذا اخترت حذف التطبيق القديم، قد تفقد بياناته وإعداداته. لن يبدأ الحذف إلا بعد موافقتك، وبعدها سيفتح مثبت Android لتثبيت النسخة الجديدة.")
+                    .setNegativeButton("الاحتفاظ بالتطبيق القديم",(d,w)->finish())
+                    .setNeutralButton("حذف ملف APK", (d,w)->{new File(filePath).delete();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);finish();})
+                    .setPositiveButton("حذف القديم وتثبيت الجديد",(d,w)->uninstallOld())
                     .setOnCancelListener(d->finish()).show();
         }else install();
     }
