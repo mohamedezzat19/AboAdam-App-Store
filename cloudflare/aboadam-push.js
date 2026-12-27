@@ -57,6 +57,9 @@ async function notify(env, app, release, account) {
       data:{
         app_id:app.id,app_name:app.name,package_name:app.packageName,
         version:release.name||release.tag_name||"إصدار جديد",
+        version_code:extractVersionCode(release),
+        published_at:release.published_at||"",
+        apk_size:String((release.assets||[]).find(a=>String(a.name||"").toLowerCase().endsWith(".apk"))?.size||0),
         tag:release.tag_name||"",release_url:release.html_url||"",repository:app.repo
       }
     }
@@ -68,23 +71,49 @@ async function notify(env, app, release, account) {
   if (!response.ok) throw new Error("FCM send failed: "+response.status+" "+(await response.text()).slice(0,250));
   return response.json();
 }
+function isDevelopmentRelease(release) {
+  const identity = ((release.tag_name||"")+" "+(release.name||"")).toLowerCase();
+  if (/(^|[^a-z])(debug|dev|development|test)([^a-z]|$)/.test(identity)) return true;
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  return assets.length>0 && assets.every(a => /debug|dev-build|test-build/i.test(String(a.name||"")));
+}
+function extractVersionCode(release) {
+  const text = String(release.body||"");
+  const match = text.match(/version\\s*[_ ]?code\\s*[:=]\\s*(\\d+)/i);
+  return match ? match[1] : "";
+}
+async function fetchRelease(env, repo, id) {
+  const response = await fetch("https://api.github.com/repos/"+OWNER+"/"+repo+"/releases/"+id,{
+    headers:{accept:"application/vnd.github+json",authorization:"Bearer "+env.GH_TOKEN,
+      "x-github-api-version":"2022-11-28","user-agent":"AboAdam-Push-Worker"}
+  });
+  return response.ok ? response.json() : null;
+}
 async function scan(env) {
   if (!env.GH_TOKEN || !env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.PUSH_STATE) throw new Error("Missing Worker secrets or PUSH_STATE KV binding");
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   for (const app of APPS) {
     const key = "release:"+app.repo;
     try {
-      const response = await fetch("https://api.github.com/repos/"+OWNER+"/"+app.repo+"/releases/latest",{
+      const response = await fetch("https://api.github.com/repos/"+OWNER+"/"+app.repo+"/releases?per_page=100",{
         headers:{accept:"application/vnd.github+json",authorization:"Bearer "+env.GH_TOKEN,
           "x-github-api-version":"2022-11-28","user-agent":"AboAdam-Push-Worker"}
       });
       if (response.status===404) continue;
       if (!response.ok) throw new Error("GitHub returned "+response.status);
-      const release = await response.json();
-      if (release.draft || release.prerelease) continue;
+      const releases = await response.json();
+      const release = releases.find(r => !r.draft && !r.prerelease && !isDevelopmentRelease(r)
+        && Array.isArray(r.assets) && r.assets.some(a => String(a.name||"").toLowerCase().endsWith(".apk")
+          && !/debug|dev-build|test-build/i.test(String(a.name||""))));
+      if (!release) continue;
       const previous = await env.PUSH_STATE.get(key);
       if (previous===null) { await env.PUSH_STATE.put(key,String(release.id)); continue; }
       if (previous===String(release.id)) continue;
+      const previousRelease = await fetchRelease(env,app.repo,previous);
+      if (previousRelease && isDevelopmentRelease(previousRelease)) {
+        await env.PUSH_STATE.put(key,String(release.id));
+        continue;
+      }
       await notify(env,app,release,account);
       await env.PUSH_STATE.put(key,String(release.id));
     } catch (error) {
