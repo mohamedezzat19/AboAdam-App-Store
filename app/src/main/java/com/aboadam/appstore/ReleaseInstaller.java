@@ -51,6 +51,7 @@ final class ReleaseInstaller {
 
     private static boolean canCompareVersions(JSONObject release,PackageInfo installed){
         if(releaseVersionCode(release)>=0)return true;
+        if(release.optBoolean("_store_manifest_expected",false))return false;
         String remote=release.optString("name","")+" "+release.optString("tag_name","")+" "+release.optString("body","");
         return versionParts(remote)!=null&&installed.versionName!=null&&versionParts(installed.versionName)!=null;
     }
@@ -73,6 +74,7 @@ final class ReleaseInstaller {
             if(!name.endsWith("update.json"))continue;
             String url=asset.optString("browser_download_url","");
             if(!url.startsWith("https://github.com/"))continue;
+            try{release.put("_store_manifest_expected",true);}catch(Exception ignored){}
             try{
                 JSONObject manifest=getJson(url);
                 if(manifest.optInt("schema",0)<1)continue;
