@@ -47,15 +47,15 @@ public final class UpdateCheckWorker extends Worker {
                     int notificationId=8100+(id.hashCode()&0x3fff);
                     Intent open=new Intent(context,MainActivity.class).putExtra("update_app_id",id)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    PendingIntent update=PendingIntent.getActivity(context,notificationId,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-                    PendingIntent later=dismissIntent(context,notificationId,notificationId+1);
-                    PendingIntent cancel=dismissIntent(context,notificationId,notificationId+2);
+                    PendingIntent openPage=PendingIntent.getActivity(context,notificationId,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                    Intent start=new Intent(context,MainActivity.class).putExtra("update_app_id",id).putExtra("start_update_app_id",id)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    PendingIntent update=PendingIntent.getActivity(context,notificationId+1,start,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                     NotificationCompat.Builder n=new NotificationCompat.Builder(context,CHANNEL)
-                        .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("تحديث جديد: "+app.optString("name"))
-                        .setContentText("هل تريد تحديث التطبيق الآن؟")
-                        .setStyle(new NotificationCompat.BigTextStyle().bigText("يتوفر إصدار أحدث من "+app.optString("name")+". هل تريد تنزيل التحديث وتثبيته؟"))
-                        .setContentIntent(update).setAutoCancel(true).setOnlyAlertOnce(true)
-                        .addAction(0,"تحديث",update).addAction(0,"لاحقًا",later).addAction(0,"إلغاء",cancel)
+                        .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(app.optString("name"))
+                        .setContentText("القديم: "+installed.versionName+"  •  الجديد: "+ReleaseInstaller.displayReleaseVersion(release))
+                        .setContentIntent(openPage).setAutoCancel(true).setOnlyAlertOnce(true)
+                        .addAction(0,"تحديث",update).addAction(0,"فتح",openPage)
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT);
                     NotificationManagerCompat.from(context).notify(notificationId,n.build());
                     prefs.edit().putString(key,remote).putLong(key+"_time",now).apply();
