@@ -33,10 +33,10 @@ public final class DownloadActionActivity extends Activity {
         signatureMismatch=i.getBooleanExtra("signature_mismatch",false);
         if(filePath==null){finish();return;}
         if(signatureMismatch){
-            new android.app.AlertDialog.Builder(this).setTitle("يلزم استبدال التطبيق")
-                    .setMessage("توقيع النسخة الجديدة مختلف عن النسخة المثبتة. لا يمكن تحديثها فوق القديمة. إذا وافقت، سيُطلب منك تأكيد إزالة النسخة القديمة أولاً، وقد تُحذف بياناتها. بعد ذلك سيفتح مثبت أندرويد لتثبيت النسخة الجديدة.")
-                    .setNegativeButton("احتفاظ بالقديمة", (d,w)->finish())
-                    .setPositiveButton("متابعة الإزالة", (d,w)->uninstallOld()).setOnCancelListener(d->finish()).show();
+            new android.app.AlertDialog.Builder(this).setTitle("تم رفض التحديث لأسباب أمنية")
+                    .setMessage("شهادة توقيع ملف APK مختلفة عن شهادة التطبيق المثبّت. لن يتم حذف التطبيق الحالي أو استبداله. احصل على إصدار موقّع بالمفتاح الأصلي من مستودع المطوّر.")
+                    .setPositiveButton("إغلاق",(d,w)->finish())
+                    .setOnCancelListener(d->finish()).show();
         }else install();
     }
     @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;if(isInstalledVersion(packageName,expectedVersionCode)){androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();Toast.makeText(this,"تم تثبيت "+appName+" بنجاح.",Toast.LENGTH_LONG).show();}else{Toast.makeText(this,"لم يكتمل التثبيت. ملف APK ما زال محفوظًا في الإشعار لتجربة التثبيت مرة أخرى.",Toast.LENGTH_LONG).show();}finish();}}
