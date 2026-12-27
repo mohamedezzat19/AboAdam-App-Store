@@ -65,25 +65,34 @@ final class ReleaseInstaller {
         return "";
     }
 
+    private static String legacyVersionLabel(JSONObject release){
+        String value=firstReleaseVersionLine(release);
+        if(value.isEmpty())value=release.optString("tag_name","");
+        if(value.isEmpty())value=release.optString("name","");
+        return value;
+    }
+
     private static boolean canCompareVersions(JSONObject release,PackageInfo installed){
-        if(releaseVersionCode(release)>=0)return true;
-        if(release.optBoolean("_store_manifest_expected",false))return false;
-        String remote=firstReleaseVersionLine(release);
-        if(remote.isEmpty())remote=release.optString("tag_name","");
-        if(remote.isEmpty())remote=release.optString("name","");
-        return versionParts(remote)!=null&&installed.versionName!=null&&versionParts(installed.versionName)!=null;
+        if(release.optBoolean("_store_manifest_expected",false))
+            return releaseVersionCode(release)>0;
+        return versionParts(legacyVersionLabel(release))!=null
+                &&installed.versionName!=null&&versionParts(installed.versionName)!=null;
     }
 
     static boolean isNewerRelease(JSONObject release,PackageInfo installed){
-        long publishedCode=releaseVersionCode(release);
-        if(publishedCode>=0)return publishedCode>installed.versionCode;
-        String current=installed.versionName==null?"":installed.versionName;
-        String remoteText=firstReleaseVersionLine(release);
-        if(remoteText.isEmpty())remoteText=release.optString("tag_name","");
-        if(remoteText.isEmpty())remoteText=release.optString("name","");
-        int[] remote=versionParts(remoteText);
-        int[] local=versionParts(current);
+        if(release.optBoolean("_store_manifest_expected",false)){
+            long publishedCode=releaseVersionCode(release);
+            return publishedCode>0&&publishedCode>installed.versionCode;
+        }
+        int[] remote=versionParts(legacyVersionLabel(release));
+        int[] local=versionParts(installed.versionName==null?"":installed.versionName);
         return remote!=null&&local!=null&&compareVersions(remote,local)>0;
+    }
+
+    private static void requireCatalogPackage(JSONObject release,String catalogPackage)throws IOException{
+        String manifestPackage=release.optString("_store_package_name","");
+        if(!manifestPackage.isEmpty()&&!catalogPackage.equals(manifestPackage))
+            throw new IOException("معرّف التطبيق في update.json لا يطابق معرّف التطبيق في المتجر: "+manifestPackage);
     }
     private static void loadReleaseManifest(JSONObject release)throws Exception{
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return;
@@ -144,15 +153,9 @@ final class ReleaseInstaller {
     }
 
     private static long releaseVersionCode(JSONObject release){
-        long manifestCode=release.optLong("_store_version_code",-1);
-        if(manifestCode>=0)return manifestCode;
-        String body=release.optString("body","");
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)version\\s*[_ ]?code\\s*[:=]\\s*(\\d+)").matcher(body);
-        if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
-        String tag=release.optString("tag_name","");
-        m=java.util.regex.Pattern.compile("(?i)(?:^|[-_])(?:cast|receiver)?[-_]?build[-_](\\d+)$").matcher(tag);
-        if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
-        return -1;
+        // Only update.json is authoritative for Android build ordering.
+        // Release prose and tag names are never trusted as versionCode.
+        return release.optLong("_store_version_code",-1);
     }
     private static int compareVersions(int[] a,int[] b){
         for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y?1:-1;}
@@ -177,6 +180,7 @@ final class ReleaseInstaller {
                     JSONObject asset=findApk(release);
                     if(asset==null){report.append("— ").append(app.optString("name")).append(" • لا يوجد APK\n");continue;}
                     requireVerifiedReleaseAsset(release,asset);
+                    requireCatalogPackage(release,app.optString("packageName",""));
                     PackageInfo installed=installedInfo(activity.getPackageManager(),app.optString("packageName",""));
                     String tag=displayReleaseVersion(release);
                     if(installed!=null&&!canCompareVersions(release,installed)){
@@ -380,18 +384,30 @@ final class ReleaseInstaller {
                 throw new IOException("فشل الاتصال بـ GitHub (HTTP "+status+").");
             }
             JSONArray releases=new JSONArray(out.toString("UTF-8"));
-            JSONObject best=null;String bestDate="";
+            JSONObject manifestBest=null,legacyBest=null;
+            long bestCode=-1;
+            int[] bestLegacyVersion=null;
             for(int i=0;i<releases.length();i++){
                 JSONObject candidate=releases.optJSONObject(i);
                 if(candidate==null||candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false)
                         ||isDevelopmentRelease(candidate)||findApk(candidate)==null)continue;
-                String date=candidate.optString("published_at","");
-                // Select the newest stable published release first. Do not compare build codes
-                // from one release with semantic version names from another release.
-                if(best==null||date.compareTo(bestDate)>0){best=candidate;bestDate=date;}
+                // Parse every candidate's manifest before ranking. A malformed manifest fails closed.
+                loadReleaseManifest(candidate);
+                if(candidate.optBoolean("_store_manifest_expected",false)){
+                    long code=releaseVersionCode(candidate);
+                    if(code<=0)throw new IOException("رقم versionCode في update.json غير صالح.");
+                    if(manifestBest==null||code>bestCode){manifestBest=candidate;bestCode=code;}
+                }else{
+                    int[] version=versionParts(legacyVersionLabel(candidate));
+                    if(version!=null&&(legacyBest==null||compareVersions(version,bestLegacyVersion)>0)){
+                        legacyBest=candidate;bestLegacyVersion=version;
+                    }
+                }
             }
-            if(best==null)throw new IOException("لا يوجد إصدار مستقر يحتوي على APK متوافق مع معمارية هذا الجهاز.");
-            loadReleaseManifest(best);
+            // Once a repository publishes a manifest-backed release, legacy releases are
+            // excluded from selection so an old tag/date can never cause a downgrade.
+            JSONObject best=manifestBest!=null?manifestBest:legacyBest;
+            if(best==null)throw new IOException("لا يوجد إصدار مستقر يمكن التحقق من رقمه ويحتوي على APK متوافق مع هذا الجهاز.");
             RELEASE_CACHE.put(repository,new ReleaseCache(best));return best;
         }finally{c.disconnect();}
     }
