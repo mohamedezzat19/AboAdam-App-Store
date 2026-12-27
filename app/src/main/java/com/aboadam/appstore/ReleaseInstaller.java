@@ -138,8 +138,8 @@ final class ReleaseInstaller {
     }
     private static int[] versionParts(String value){
         if(value==null)return null;
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?").matcher(value);
-        if(!m.find())return null;int[] out=new int[4];
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^\\s*v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?\\s*$").matcher(value);
+        if(!m.matches())return null;int[] out=new int[4];
         try{for(int i=0;i<4;i++)out[i]=m.group(i+1)==null?0:Integer.parseInt(m.group(i+1));return out;}catch(Exception e){return null;}
     }
 
