@@ -115,11 +115,17 @@ public final class DownloadService extends Service {
         }catch(InterruptedException e){if(part.exists())part.delete();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
         catch(SecurityException e){
             String msg=e.getMessage()==null?"تم رفض ملف APK لأسباب أمنية.":e.getMessage();
+            Intent resolve=new Intent(this,DownloadActionActivity.class);resolve.setAction(DownloadActionActivity.ACTION_INSTALL);
+            resolve.putExtra("file",apkFile.getAbsolutePath());resolve.putExtra("package",packageName);
+            resolve.putExtra("name",appName);resolve.putExtra("signature_mismatch",true);
+            PendingIntent decision=PendingIntent.getActivity(this,7306,resolve,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Intent remove=new Intent(this,DownloadActionActivity.class);remove.setAction(DownloadActionActivity.ACTION_DELETE);
             remove.putExtra("file",apkFile.getAbsolutePath());
-            PendingIntent delete=PendingIntent.getActivity(this,7306,remove,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            NotificationCompat.Builder b=base(appName+" — تم رفض التحديث",msg).setOngoing(false).setAutoCancel(false)
-                    .addAction(android.R.drawable.ic_menu_delete,"حذف الملف",delete);
+            PendingIntent delete=PendingIntent.getActivity(this,7307,remove,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder b=base(appName+" — اختلاف في التوقيع",msg).setOngoing(false).setAutoCancel(false)
+                    .setContentIntent(decision)
+                    .addAction(android.R.drawable.ic_menu_manage,"خيارات التثبيت",decision)
+                    .addAction(android.R.drawable.ic_menu_delete,"حذف ملف APK",delete);
             NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
         }
