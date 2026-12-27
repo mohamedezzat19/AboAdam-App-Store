@@ -115,12 +115,16 @@ public final class DownloadService extends Service {
         }catch(InterruptedException e){if(part.exists())part.delete();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
         catch(SecurityException e){
             String msg=e.getMessage()==null?"تم رفض ملف APK لأسباب أمنية.":e.getMessage();
+            // The package ID and optional digest have already been verified. Preserve the complete APK
+            // before offering the user the explicit uninstall-and-reinstall path.
+            File verifiedApk=apkFile;
+            if(!verifiedApk.exists()&&part.exists()&&!part.renameTo(verifiedApk))verifiedApk=part;
             Intent resolve=new Intent(this,DownloadActionActivity.class);resolve.setAction(DownloadActionActivity.ACTION_INSTALL);
-            resolve.putExtra("file",apkFile.getAbsolutePath());resolve.putExtra("package",packageName);
+            resolve.putExtra("file",verifiedApk.getAbsolutePath());resolve.putExtra("package",packageName);
             resolve.putExtra("name",appName);resolve.putExtra("signature_mismatch",true);
             PendingIntent decision=PendingIntent.getActivity(this,7306,resolve,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Intent remove=new Intent(this,DownloadActionActivity.class);remove.setAction(DownloadActionActivity.ACTION_DELETE);
-            remove.putExtra("file",apkFile.getAbsolutePath());
+            remove.putExtra("file",verifiedApk.getAbsolutePath());
             PendingIntent delete=PendingIntent.getActivity(this,7307,remove,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder b=base(appName+" — اختلاف في التوقيع",msg).setOngoing(false).setAutoCancel(false)
                     .setContentIntent(decision)
