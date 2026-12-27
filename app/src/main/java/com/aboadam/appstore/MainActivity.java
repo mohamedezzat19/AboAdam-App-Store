@@ -274,7 +274,7 @@ public class MainActivity extends Activity {
         Set<String> hidden=storePrefs.getStringSet("hidden_apps",new HashSet<>());
         for(int i=0;i<visible.size();i++){
             JSONObject app=visible.get(i);
-            if(hidden.contains(app.optString("id")))continue;
+            if(!"hidden".equals(selectedInstallFilter)&&hidden.contains(app.optString("id")))continue;
             LinearLayout itemRow=new LinearLayout(this);itemRow.setOrientation(1);
             itemRow.setTag(app.optString("id"));
             grid.addView(itemRow,new LinearLayout.LayoutParams(-1,-2));
