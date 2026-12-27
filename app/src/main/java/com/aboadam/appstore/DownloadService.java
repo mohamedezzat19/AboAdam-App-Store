@@ -54,7 +54,7 @@ public final class DownloadService extends Service {
             expectedSize=intent.getLongExtra("size",-1); digest=intent.getStringExtra("digest");
             expectedSignerSha256=intent.getStringExtra("signer_sha256");if(expectedSignerSha256==null)expectedSignerSha256="";
             if(url==null||!url.startsWith("https://github.com/")||packageName==null||repository==null){stopSelf();return START_NOT_STICKY;}
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).putInt("automatic_retries",0).putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).putInt("automatic_retries",0).putInt("integrity_retries",0).putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
             File dir=new File(getFilesDir(),"apk");
             if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
@@ -67,6 +67,12 @@ public final class DownloadService extends Service {
         File part=new File(apkFile.getAbsolutePath()+".part");
         try{
             long existing=part.exists()?part.length():0;
+            // A complete or oversized partial must not trigger an invalid Range request (often HTTP 416).
+            // Restart cleanly; the APK will still pass every integrity and signer check before installation.
+            if(expectedSize>0&&existing>=expectedSize){
+                if(part.exists()&&!part.delete())throw new IOException("تعذر إعادة تهيئة ملف التنزيل غير المكتمل.");
+                existing=0;
+            }
             HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
             c.setConnectTimeout(20000);c.setReadTimeout(45000);c.setInstanceFollowRedirects(true);
             c.setRequestProperty("User-Agent","AboAdam-App-Store");
@@ -129,7 +135,7 @@ public final class DownloadService extends Service {
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).putString("apk_path",apkFile.getAbsolutePath()).putLong("expected_version_code",archive.getLongVersionCode()).putString("package",packageName).putInt("automatic_retries",0).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).putString("apk_path",apkFile.getAbsolutePath()).putLong("expected_version_code",archive.getLongVersionCode()).putString("package",packageName).putInt("automatic_retries",0).putInt("integrity_retries",0).apply();
             Intent done=new Intent(this,DownloadActionActivity.class);
             done.setAction(DownloadActionActivity.ACTION_INSTALL);
             done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
@@ -175,13 +181,27 @@ public final class DownloadService extends Service {
             stopForeground(STOP_FOREGROUND_DETACH);stopSelf();
         }
         catch(Exception e){
+            String failureMessage=e.getMessage()==null?"":e.getMessage();
+            android.content.SharedPreferences state=getSharedPreferences("download_state",MODE_PRIVATE);
+            boolean digestMismatch=e instanceof IOException&&failureMessage.contains("فشل التحقق من SHA-256");
+            int integrityRetries=state.getInt("integrity_retries",0);
+            if(digestMismatch&&integrityRetries<1&&!cancelled){
+                // Never offer a digest-mismatched file for installation. Remove it and make one
+                // clean fetch attempt in case the transfer was corrupted in transit.
+                if(part.exists()&&!part.delete())throw new IllegalStateException("تعذر حذف الملف الذي فشل التحقق من سلامته.");
+                state.edit().putInt("integrity_retries",integrityRetries+1).putInt("automatic_retries",0).apply();
+                NotificationCompat.Builder waiting=base(appName,"فشل فحص سلامة التنزيل — إعادة التنزيل مرة واحدة")
+                        .setOngoing(true).setAutoCancel(false).setProgress(0,0,true);
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,waiting.build());
+                try{Thread.sleep(900L);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+                if(!cancelled&&!Thread.currentThread().isInterrupted()){downloadAndVerify();return;}
+            }
             boolean transientFailure=e instanceof java.net.SocketException
                     ||e instanceof java.io.InterruptedIOException
                     ||e instanceof java.net.UnknownHostException
                     ||e instanceof java.io.EOFException
-                    ||(e instanceof IOException&&e.getMessage()!=null
-                       &&(e.getMessage().contains("HTTP 5")||e.getMessage().contains("HTTP 429")));
-            android.content.SharedPreferences state=getSharedPreferences("download_state",MODE_PRIVATE);
+                    ||(e instanceof IOException
+                       &&(failureMessage.contains("التنزيل غير مكتمل")||failureMessage.contains("HTTP 5")||failureMessage.contains("HTTP 429")));
             int retries=state.getInt("automatic_retries",0);
             if(transientFailure&&retries<2&&!cancelled){
                 state.edit().putInt("automatic_retries",retries+1).apply();
@@ -191,7 +211,7 @@ public final class DownloadService extends Service {
                 try{Thread.sleep(1200L*(retries+1));}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
                 if(!cancelled&&!Thread.currentThread().isInterrupted()){downloadAndVerify();return;}
             }
-            state.edit().putInt("automatic_retries",0).apply();
+            state.edit().putInt("automatic_retries",0).putInt("integrity_retries",0).apply();
             Intent retry=new Intent(this,DownloadActionActivity.class);retry.setAction(DownloadActionActivity.ACTION_RETRY);
             PendingIntent pi=PendingIntent.getActivity(this,7304,retry,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder b=base(appName,"تعذر التنزيل. اضغط لإعادة المحاولة.")
