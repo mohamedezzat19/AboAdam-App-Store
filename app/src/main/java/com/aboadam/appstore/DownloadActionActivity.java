@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import java.io.File;
 
@@ -66,7 +65,7 @@ public final class DownloadActionActivity extends Activity {
         android.widget.LinearLayout.LayoutParams kp=new android.widget.LinearLayout.LayoutParams(-1,-2);kp.topMargin=dp(9);root.addView(keep,kp);
         android.widget.LinearLayout.LayoutParams rp=new android.widget.LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(7);root.addView(remove,rp);
         android.widget.LinearLayout.LayoutParams dp2=new android.widget.LinearLayout.LayoutParams(-1,-2);dp2.topMargin=dp(7);root.addView(discard,dp2);
-        keep.setOnClickListener(v->dialog.dismiss());remove.setOnClickListener(v->{dialog.dismiss();uninstallOld();});
+        keep.setOnClickListener(v->{dialog.dismiss();finish();});remove.setOnClickListener(v->{dialog.dismiss();uninstallOld();});
         discard.setOnClickListener(v->{new File(filePath).delete();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);dialog.dismiss();finish();});
         dialog.setView(root);dialog.setCancelable(true);dialog.setOnCancelListener(d->finish());dialog.show();
         if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.90f),-2);}
@@ -74,13 +73,13 @@ public final class DownloadActionActivity extends Activity {
 
     private void uninstallOld(){
         try{Intent i=new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+packageName));startActivityForResult(i,44);}
-        catch(Exception e){Toast.makeText(this,"تعذر فتح شاشة إزالة التطبيق: "+e.getMessage(),Toast.LENGTH_LONG).show();finish();}
+        catch(Exception e){finish();}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==44){
             if(!isInstalled(packageName))install();
-            else{Toast.makeText(this,"لم تتم إزالة التطبيق القديم؛ لم يتم تثبيت النسخة الجديدة.",Toast.LENGTH_LONG).show();finish();}
+            else{finish();}
         }
     }
     private boolean isInstalled(String pkg){try{getPackageManager().getPackageInfo(pkg,0);return true;}catch(Exception e){return false;}}
@@ -89,7 +88,7 @@ public final class DownloadActionActivity extends Activity {
             File f=new File(filePath);if(!f.exists())throw new IllegalStateException("ملف APK غير موجود.");
             if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
                 startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
-                Toast.makeText(this,"اسمح بالتثبيت من هذا المصدر ثم اضغط تثبيت من الإشعار مرة أخرى.",Toast.LENGTH_LONG).show();finish();return;
+                finish();return;
             }
             android.content.pm.PackageInfo archive=getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(),0);
             expectedVersionCode=archive==null?-1:archive.versionCode;
@@ -97,6 +96,6 @@ public final class DownloadActionActivity extends Activity {
             Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);
             waitingForInstaller=true;
-        }catch(Exception e){Toast.makeText(this,"تعذر فتح مثبت أندرويد: "+e.getMessage(),Toast.LENGTH_LONG).show();finish();}
+        }catch(Exception e){finish();}
     }
 }
