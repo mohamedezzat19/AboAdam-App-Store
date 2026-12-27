@@ -21,6 +21,8 @@ public final class UpdateCheckWorker extends Worker {
     public UpdateCheckWorker(Context context,WorkerParameters params){super(context,params);}
     @Override public Result doWork(){
         Context context=getApplicationContext();
+        if(!context.getSharedPreferences("store_ui",Context.MODE_PRIVATE).getBoolean("update_alerts_enabled",true))
+            return Result.success();
         try{
             createChannel(context);
             String json=readCatalog(context);
