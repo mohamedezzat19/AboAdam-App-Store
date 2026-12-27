@@ -91,12 +91,12 @@ public final class DownloadService extends Service {
             }
             PackageInfo archive=archiveInfo(part.getAbsolutePath());
             if(archive==null||!packageName.equals(archive.packageName))throw new IOException("ملف APK لا يطابق Package ID المسجل.");
+            if(!expectedSignerSha256.isEmpty()&&!matchesSigner(archive,expectedSignerSha256))
+                throw new SecurityException("تم رفض ملف APK: بصمة توقيع الناشر لا تطابق البصمة الموثوقة في ملف الإصدار.");
             PackageInfo current=installedInfo(packageName);
             if(current!=null){
                 if(!sameSigner(current,archive))throw new SecurityException("تم رفض التحديث: شهادة توقيع APK مختلفة عن التطبيق المثبّت. لم يتم حذف التطبيق أو استبداله.");
                 if(archive.versionCode<=current.versionCode)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
-            }else if(!expectedSignerSha256.isEmpty()&&!matchesSigner(archive,expectedSignerSha256)){
-                throw new SecurityException("تم رفض التثبيت الأول: بصمة توقيع APK لا تطابق بصمة الناشر الموثوقة في ملف الإصدار.");
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
@@ -126,7 +126,8 @@ public final class DownloadService extends Service {
             Intent remove=new Intent(this,DownloadActionActivity.class);remove.setAction(DownloadActionActivity.ACTION_DELETE);
             remove.putExtra("file",verifiedApk.getAbsolutePath());
             PendingIntent delete=PendingIntent.getActivity(this,7307,remove,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            if(installedInfo(packageName)==null){
+            boolean trustedPinFailure=msg.contains("بصمة توقيع الناشر");
+            if(trustedPinFailure||installedInfo(packageName)==null){
                 NotificationCompat.Builder b=base(appName+" — تم رفض التثبيت",msg).setOngoing(false).setAutoCancel(false)
                         .addAction(android.R.drawable.ic_menu_delete,"حذف ملف APK",delete);
                 NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,b.build());
