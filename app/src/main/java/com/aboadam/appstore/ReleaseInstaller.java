@@ -176,6 +176,7 @@ final class ReleaseInstaller {
                     JSONObject release=getLatestReleaseWithApk(repo);
                     JSONObject asset=findApk(release);
                     if(asset==null){report.append("— ").append(app.optString("name")).append(" • لا يوجد APK\n");continue;}
+                    requireVerifiedReleaseAsset(release,asset);
                     PackageInfo installed=installedInfo(activity.getPackageManager(),app.optString("packageName",""));
                     String tag=displayReleaseVersion(release);
                     if(installed!=null&&!canCompareVersions(release,installed)){
