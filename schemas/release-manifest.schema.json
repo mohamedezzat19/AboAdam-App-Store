@@ -3,38 +3,67 @@
   "$id": "https://raw.githubusercontent.com/mohamedezzat19/AboAdam-App-Store/main/schemas/release-manifest.schema.json",
   "title": "AboAdam App Release Manifest",
   "type": "object",
-  "required": ["schemaVersion", "appId", "packageName", "versionCode", "versionName", "apk", "signingCertificateSha256"],
+  "required": [
+    "schema",
+    "appId",
+    "packageName",
+    "versionCode",
+    "versionName",
+    "signerSha256",
+    "assets"
+  ],
   "properties": {
-    "schemaVersion": { "const": 1 },
-    "appId": { "type": "string", "minLength": 1 },
-    "packageName": { "type": "string", "minLength": 1 },
-    "versionCode": { "type": "integer", "minimum": 1 },
-    "versionName": { "type": "string" },
-    "releaseNotes": { "type": "string" },
-    "apk": {
-      "type": "object",
-      "required": ["url", "sha256", "sizeBytes"],
-      "properties": {
-        "url": { "type": "string", "format": "uri" },
-        "sha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" },
-        "sizeBytes": { "type": "integer", "minimum": 1 }
-      },
-      "additionalProperties": false
+    "schema": {
+      "const": 1
     },
-    "signingCertificateSha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" },
-    "delta": {
+    "appId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "packageName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "versionCode": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "versionName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "signerSha256": {
+      "type": "string",
+      "pattern": "^[A-Fa-f0-9]{64}$"
+    },
+    "releaseNotes": {
+      "type": "string"
+    },
+    "assets": {
       "type": "object",
-      "required": ["format", "baseVersionCode", "baseSha256", "url", "sha256", "sizeBytes", "targetSha256"],
-      "properties": {
-        "format": { "const": "AOD1" },
-        "baseVersionCode": { "type": "integer", "minimum": 1 },
-        "baseSha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" },
-        "url": { "type": "string", "format": "uri" },
-        "sha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" },
-        "sizeBytes": { "type": "integer", "minimum": 1 },
-        "targetSha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" }
-      },
-      "additionalProperties": false
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false
