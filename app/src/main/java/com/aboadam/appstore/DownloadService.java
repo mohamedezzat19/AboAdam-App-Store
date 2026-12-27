@@ -28,6 +28,7 @@ public final class DownloadService extends Service {
     private long expectedSize=-1;
     private String url="", repository="";
     private int lastProgress=-1;
+    private long lastSampleTime=0,lastSampleBytes=0,currentSpeed=0;
 
     @Override public void onCreate(){super.onCreate();createChannel();}
     @Override public int onStartCommand(Intent intent,int flags,int startId){
@@ -75,7 +76,7 @@ public final class DownloadService extends Service {
             long total=expectedSize>0?expectedSize:(c.getContentLengthLong()>0?existing+c.getContentLengthLong():-1);
             try(InputStream in=c.getInputStream();RandomAccessFile out=new RandomAccessFile(part,"rw")){
                 if(!append)out.setLength(0);else out.seek(existing);
-                byte[] buf=new byte[65536];int n;long done=existing;
+                byte[] buf=new byte[65536];int n;long done=existing;lastSampleTime=System.currentTimeMillis();lastSampleBytes=done;currentSpeed=0;
                 while((n=in.read(buf))!=-1){
                     if(cancelled||Thread.currentThread().isInterrupted())throw new InterruptedException("تم إلغاء التنزيل");
                     done+=n;if(done>250L*1024*1024)throw new IOException("حجم APK أكبر من الحد المسموح.");
@@ -155,8 +156,21 @@ public final class DownloadService extends Service {
         }
     }
     private void updateProgress(long done,long total,int progress){
-        String detail=total>0?String.format(Locale.US,"%s / %s • %d%%",human(done),human(total),progress):human(done)+" تم تنزيله";
-        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,buildNotification(appName,progress,true,true,detail));
+        long now=System.currentTimeMillis(),elapsed=now-lastSampleTime;
+        if(elapsed>=1000){currentSpeed=Math.max(0,(done-lastSampleBytes)*1000L/elapsed);lastSampleTime=now;lastSampleBytes=done;}
+        StringBuilder detail=new StringBuilder();
+        if(total>0)detail.append(String.format(Locale.US,"%s / %s • %d%%",human(done),human(total),progress));
+        else detail.append(human(done)).append(" تم تنزيله");
+        if(currentSpeed>0){
+            detail.append(" • ").append(human(currentSpeed)).append("/ث");
+            if(total>done){long seconds=(total-done)/currentSpeed;detail.append(" • متبقٍ ").append(duration(seconds));}
+        }
+        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,buildNotification(appName,progress,true,true,detail.toString()));
+    }
+    private static String duration(long seconds){
+        if(seconds<60)return seconds+" ث";
+        if(seconds<3600)return (seconds/60)+" د "+(seconds%60)+" ث";
+        return (seconds/3600)+" س "+((seconds%3600)/60)+" د";
     }
     private Notification buildNotification(String title,int p,boolean ongoing,boolean progress){return buildNotification(title,p,ongoing,progress,"");}
     private Notification buildNotification(String title,int p,boolean ongoing,boolean progress,String detail){
