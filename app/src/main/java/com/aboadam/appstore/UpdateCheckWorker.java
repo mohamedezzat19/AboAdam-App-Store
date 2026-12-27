@@ -55,7 +55,7 @@ public final class UpdateCheckWorker extends Worker {
                     PendingIntent update=PendingIntent.getActivity(context,notificationId+1,start,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                     NotificationCompat.Builder n=new NotificationCompat.Builder(context,CHANNEL)
                         .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(app.optString("name"))
-                        .setContentText("القديم: "+installed.versionName+"  •  الجديد: "+ReleaseInstaller.displayReleaseVersion(release))
+                        .setContentText("القديم: "+installed.versionName+"  •  الجديد: "+ReleaseInstaller.notificationReleaseVersion(release))
                         .setContentIntent(openPage).setAutoCancel(true).setOnlyAlertOnce(true)
                         .addAction(0,"تحديث",update).addAction(0,"فتح",openPage)
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT);
