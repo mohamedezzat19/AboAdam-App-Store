@@ -36,6 +36,7 @@ final class ReleaseInstaller {
                 JSONObject release=getLatestReleaseWithApk(repo);
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK في الإصدار المنشور.");
+                requireVerifiedReleaseAsset(release,asset);
                 String manifestPackage=release.optString("_store_package_name","");
                 if(!manifestPackage.isEmpty()&&!pkg.equals(manifestPackage))
                     throw new IOException("معرّف التطبيق في ملف التحديث لا يطابق الكتالوج: "+manifestPackage);
@@ -84,40 +85,61 @@ final class ReleaseInstaller {
         int[] local=versionParts(current);
         return remote!=null&&local!=null&&compareVersions(remote,local)>0;
     }
-    private static void loadReleaseManifest(JSONObject release){
+    private static void loadReleaseManifest(JSONObject release)throws IOException{
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return;
         for(int i=0;i<assets.length();i++){
-            JSONObject asset=assets.optJSONObject(i);if(asset==null)continue;
-            String name=asset.optString("name","").toLowerCase(Locale.ROOT);
+            JSONObject manifestAsset=assets.optJSONObject(i);if(manifestAsset==null)continue;
+            String name=manifestAsset.optString("name","").toLowerCase(Locale.ROOT);
             if(!name.endsWith("update.json"))continue;
-            String url=asset.optString("browser_download_url","");
-            if(!url.startsWith("https://github.com/"))continue;
-            try{release.put("_store_manifest_expected",true);}catch(Exception ignored){}
-            try{
-                JSONObject manifest=getJson(url);
-                if(manifest.optInt("schema",0)<1)continue;
-                release.put("_store_version_code",manifest.optLong("versionCode",-1));
-                release.put("_store_package_name",manifest.optString("packageName",""));
-                release.put("_store_signer_sha256",manifest.optString("signerSha256",""));
-                JSONObject manifestAssets=manifest.optJSONObject("assets");
-                JSONArray releaseAssets=release.optJSONArray("assets");
-                if(manifestAssets!=null&&releaseAssets!=null){
-                    java.util.Iterator<String> keys=manifestAssets.keys();
-                    while(keys.hasNext()){
-                        JSONObject item=manifestAssets.optJSONObject(keys.next());if(item==null)continue;
-                        String apkName=item.optString("name","");
-                        String hash=item.optString("sha256","");
-                        if(apkName.isEmpty()||hash.isEmpty())continue;
-                        for(int j=0;j<releaseAssets.length();j++){
-                            JSONObject releaseAsset=releaseAssets.optJSONObject(j);
-                            if(releaseAsset!=null&&apkName.equals(releaseAsset.optString("name",""))){
-                                releaseAsset.put("digest","sha256:"+hash);break;
-                            }
-                        }
+            String url=manifestAsset.optString("browser_download_url","");
+            if(!url.startsWith("https://github.com/"))throw new IOException("رابط ملف update.json غير موثوق.");
+            release.put("_store_manifest_expected",true);
+            final JSONObject manifest;
+            try{manifest=getJson(url);}catch(Exception e){throw new IOException("تعذر قراءة update.json؛ أوقفنا التحديث بدل استخدام بيانات غير مؤكدة.",e);}
+            long code=manifest.optLong("versionCode",-1);
+            String packageName=manifest.optString("packageName","").trim();
+            String signer=manifest.optString("signerSha256","").replace(":","").trim();
+            if(manifest.optInt("schema",0)<1||code<=0||packageName.isEmpty()
+                    ||!signer.matches("(?i)^[0-9a-f]{64}$"))
+                throw new IOException("ملف update.json ناقص أو غير صالح: يلزم schema وversionCode وpackageName وبصمة توقيع SHA-256 صحيحة.");
+            JSONObject manifestAssets=manifest.optJSONObject("assets");
+            JSONArray releaseAssets=release.optJSONArray("assets");
+            if(manifestAssets==null||releaseAssets==null||manifestAssets.length()==0)
+                throw new IOException("ملف update.json لا يحتوي قائمة APK وبصمات SHA-256.");
+            int matched=0;
+            java.util.Iterator<String> keys=manifestAssets.keys();
+            while(keys.hasNext()){
+                JSONObject item=manifestAssets.optJSONObject(keys.next());if(item==null)continue;
+                String apkName=item.optString("name","").trim();
+                String hash=item.optString("sha256","").replace(":","").trim();
+                if(apkName.isEmpty()||!hash.matches("(?i)^[0-9a-f]{64}$"))
+                    throw new IOException("يوجد APK في update.json دون اسم أو بصمة SHA-256 صالحة.");
+                boolean found=false;
+                for(int j=0;j<releaseAssets.length();j++){
+                    JSONObject releaseAsset=releaseAssets.optJSONObject(j);
+                    if(releaseAsset!=null&&apkName.equals(releaseAsset.optString("name",""))){
+                        releaseAsset.put("digest","sha256:"+hash.toLowerCase(Locale.ROOT));
+                        found=true;matched++;break;
                     }
                 }
-            }catch(Exception ignored){}
+                if(!found)throw new IOException("ملف update.json يشير إلى APK غير مرفق بنفس Release: "+apkName);
+            }
+            if(matched==0)throw new IOException("لم يتم العثور على APK مطابق لبصمات update.json.");
+            release.put("_store_version_code",code);
+            release.put("_store_package_name",packageName);
+            release.put("_store_signer_sha256",signer.toLowerCase(Locale.ROOT));
             break;
+        }
+    }
+
+    private static void requireVerifiedReleaseAsset(JSONObject release,JSONObject asset)throws IOException{
+        if(release.optBoolean("_store_manifest_expected",false)){
+            String digest=asset==null?"":asset.optString("digest","");
+            if(!digest.matches("(?i)^sha256:[0-9a-f]{64}$"))
+                throw new IOException("ملف APK المختار لا يملك بصمة SHA-256 مطابقة في update.json؛ أوقفنا التنزيل.");
+            String signer=release.optString("_store_signer_sha256","");
+            if(!signer.matches("(?i)^[0-9a-f]{64}$"))
+                throw new IOException("بصمة توقيع التطبيق غير صالحة؛ أوقفنا التثبيت.");
         }
     }
 
@@ -227,6 +249,7 @@ final class ReleaseInstaller {
                 JSONObject release=getLatestReleaseWithApk(repo);
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK مرفق بآخر إصدار.");
+                requireVerifiedReleaseAsset(release,asset);
                 String url=asset.optString("browser_download_url","");
                 if(!url.startsWith("https://github.com/"))throw new IOException("رابط APK غير موثوق.");
                 String manifestPackage=release.optString("_store_package_name","");
