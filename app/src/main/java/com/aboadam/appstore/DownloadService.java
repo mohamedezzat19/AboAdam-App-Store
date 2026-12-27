@@ -188,13 +188,15 @@ public final class DownloadService extends Service {
             if(digestMismatch&&integrityRetries<1&&!cancelled){
                 // Never offer a digest-mismatched file for installation. Remove it and make one
                 // clean fetch attempt in case the transfer was corrupted in transit.
-                if(part.exists()&&!part.delete())throw new IllegalStateException("تعذر حذف الملف الذي فشل التحقق من سلامته.");
-                state.edit().putInt("integrity_retries",integrityRetries+1).putInt("automatic_retries",0).apply();
-                NotificationCompat.Builder waiting=base(appName,"فشل فحص سلامة التنزيل — إعادة التنزيل مرة واحدة")
-                        .setOngoing(true).setAutoCancel(false).setProgress(0,0,true);
-                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,waiting.build());
-                try{Thread.sleep(900L);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
-                if(!cancelled&&!Thread.currentThread().isInterrupted()){downloadAndVerify();return;}
+                boolean cleared=!part.exists()||part.delete();
+                if(cleared){
+                    state.edit().putInt("integrity_retries",integrityRetries+1).putInt("automatic_retries",0).apply();
+                    NotificationCompat.Builder waiting=base(appName,"فشل فحص سلامة التنزيل — إعادة التنزيل مرة واحدة")
+                            .setOngoing(true).setAutoCancel(false).setProgress(0,0,true);
+                    NotificationManagerCompat.from(this).notify(NOTIFICATION_ID,waiting.build());
+                    try{Thread.sleep(900L);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+                    if(!cancelled&&!Thread.currentThread().isInterrupted()){downloadAndVerify();return;}
+                }
             }
             boolean transientFailure=e instanceof java.net.SocketException
                     ||e instanceof java.io.InterruptedIOException
