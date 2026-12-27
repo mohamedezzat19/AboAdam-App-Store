@@ -37,6 +37,7 @@ public final class DownloadService extends Service {
         if(ACTION_CANCEL.equals(action)){cancelled=true;if(worker!=null)worker.interrupt();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return START_NOT_STICKY;}
         if(ACTION_RETRY.equals(action)){
             android.content.SharedPreferences p=getSharedPreferences("download_state",MODE_PRIVATE);
+            p.edit().putBoolean("verified_ready",false).apply();
             url=p.getString("url",null);repository=p.getString("repository",null);packageName=p.getString("package",null);
             appName=p.getString("name","تطبيق AboAdam");expectedSize=p.getLong("size",-1);digest=p.getString("digest","");
             expectedSignerSha256=p.getString("signer_sha256","");
@@ -53,7 +54,7 @@ public final class DownloadService extends Service {
             expectedSize=intent.getLongExtra("size",-1); digest=intent.getStringExtra("digest");
             expectedSignerSha256=intent.getStringExtra("signer_sha256");if(expectedSignerSha256==null)expectedSignerSha256="";
             if(url==null||!url.startsWith("https://github.com/")||packageName==null||repository==null){stopSelf();return START_NOT_STICKY;}
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).putString("url",url).putString("repository",repository).putString("package",packageName).putString("name",appName).putLong("size",expectedSize).putString("digest",digest).putString("signer_sha256",expectedSignerSha256).apply();
             File dir=new File(getFilesDir(),"apk");
             if(!dir.exists())dir.mkdirs();
             apkFile=new File(dir,repository.replaceAll("[^A-Za-z0-9._-]","_")+".apk");
@@ -113,6 +114,7 @@ public final class DownloadService extends Service {
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).apply();
             Intent done=new Intent(this,DownloadActionActivity.class);
             done.setAction(DownloadActionActivity.ACTION_INSTALL);
             done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
