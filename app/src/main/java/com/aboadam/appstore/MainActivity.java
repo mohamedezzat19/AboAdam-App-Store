@@ -217,6 +217,7 @@ public class MainActivity extends Activity {
     private void showSettings(){
         String version="غير معروف";
         try{PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);version=p.versionName+" ("+p.versionCode+")";}catch(Exception ignored){}
+        final String storeVersion=version;
         int ink=Color.rgb(35,46,72),soft=Color.rgb(104,116,143);
         AlertDialog dialog=new AlertDialog.Builder(this).create();
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);
@@ -263,7 +264,7 @@ public class MainActivity extends Activity {
         TextView aboutTitle=text("عن AboAdam App Store",14,ink,true);
         TextView aboutSub=text("الإصدار "+version+" • تنزيلات موثوقة ومتابعة التثبيت",11,soft,false);
         addSettingsItem(card,"✦",aboutTitle,aboutSub,()->new AlertDialog.Builder(this)
-                .setTitle("AboAdam App Store").setMessage("الإصدار: "+version+"\n\nيتحقق المتجر من بصمة الناشر وملف التحديث قبل إتاحة تثبيت APK. التنزيلات تدعم الاستكمال في الخلفية.")
+                .setTitle("AboAdam App Store").setMessage("الإصدار: "+storeVersion+"\n\nيتحقق المتجر من بصمة الناشر وملف التحديث قبل إتاحة تثبيت APK. التنزيلات تدعم الاستكمال في الخلفية.")
                 .setPositiveButton("إغلاق",null).show());
 
         TextView close=text("تم",13,Color.WHITE,true);close.setGravity(Gravity.CENTER);
