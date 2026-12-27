@@ -79,7 +79,7 @@ function isDevelopmentRelease(release) {
 }
 function extractVersionCode(release) {
   const text = String(release.body||"");
-  const match = text.match(/version\\s*[_ ]?code\\s*[:=]\\s*(\\d+)/i);
+  const match = text.match(/version\s*[_ ]?code\s*[:=]\s*(\d+)/i);
   return match ? match[1] : "";
 }
 async function fetchRelease(env, repo, id) {
