@@ -157,7 +157,7 @@ final class ReleaseInstaller {
                     PackageInfo installed=installedInfo(activity.getPackageManager(),app.optString("packageName",""));
                     String tag=displayReleaseVersion(release);
                     if(installed!=null&&!canCompareVersions(release,installed)){
-                        report.append("! ").append(app.optString("name")).append(" • بيانات رقم الإصدار غير كافية للمقارنة\\n");
+                        report.append("! ").append(app.optString("name")).append(" • بيانات رقم الإصدار غير كافية للمقارنة\n");
                         continue;
                     }
                     if(installed==null){
