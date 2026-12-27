@@ -248,6 +248,8 @@ public class MainActivity extends Activity {
             String repository=app.optString("repository","");
             if(pkg.isEmpty()||repository.isEmpty()||!minAndroid.toLowerCase(Locale.ROOT).startsWith("android"))continue;
             if(!"all".equals(selectedGroup)&&!selectedGroup.equals(app.optString("group")))continue;
+            Set<String> hiddenForList=storePrefs.getStringSet("hidden_apps",new HashSet<>());
+            if(hiddenForList.contains(app.optString("id")))continue;
             boolean isInstalled=packageInfo(pkg)!=null;
             if(isInstalled)installedCount++;else notInstalledCount++;
             if("installed".equals(selectedInstallFilter)&&!isInstalled)continue;
@@ -459,8 +461,18 @@ public class MainActivity extends Activity {
             }
             public void onError(String message){updateAvailable[0]=false;primary.setText("فتح");available.setText("تعذّر التحقق من الإصدار: "+message);}
         });else available.setText("الإصدار المتاح: سيتم التحقق عند اختيار التثبيت.");
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setClipToPadding(false);scroll.addView(body);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("تفاصيل التطبيق").setView(scroll).setNegativeButton("إغلاق",null).create();
+        TextView hide=text("إخفاء هذا التطبيق من القائمة",12,Color.rgb(170,72,84),true);
+        hide.setGravity(Gravity.CENTER);hide.setPadding(dp(8),dp(11),dp(8),dp(11));
+        hide.setBackground(round(Color.rgb(255,235,238),12));
+        LinearLayout.LayoutParams hideLp=new LinearLayout.LayoutParams(-1,dp(42));hideLp.topMargin=dp(8);body.addView(hide,hideLp);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("تفاصيل التطبيق").setView(body).setNegativeButton("إغلاق",null).create();
+        hide.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("إخفاء "+name+"؟")
+            .setMessage("سيختفي التطبيق من القائمة الرئيسية، ويمكنك إظهاره لاحقًا من «إدارة التطبيقات المخفية».")
+            .setNegativeButton("إلغاء",null).setPositiveButton("إخفاء",(d,w)->{
+                Set<String> hidden=new HashSet<>(storePrefs.getStringSet("hidden_apps",new HashSet<>()));
+                hidden.add(app.optString("id"));storePrefs.edit().putStringSet("hidden_apps",hidden).apply();
+                dialog.dismiss();renderApps();Toast.makeText(this,"تم إخفاء التطبيق. يمكنك إظهاره من الإعدادات.",Toast.LENGTH_SHORT).show();
+            }).show());
         dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.88f));dialog.getWindow().setBackgroundDrawable(round(Color.rgb(248,250,255),22));}
     }
 
