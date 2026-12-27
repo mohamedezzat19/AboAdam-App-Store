@@ -49,7 +49,7 @@ public final class AboAdamMessagingService extends FirebaseMessagingService {
         NotificationCompat.Builder n=new NotificationCompat.Builder(this,CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(appName)
-                .setContentText("الإصدار "+oldVersion+"  ←  "+version)
+                .setContentText("القديم: "+oldVersion+"  •  الجديد: "+version)
                 .setContentIntent(openPage).setAutoCancel(true).setOnlyAlertOnce(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .addAction(0,"تحديث",startUpdate)
