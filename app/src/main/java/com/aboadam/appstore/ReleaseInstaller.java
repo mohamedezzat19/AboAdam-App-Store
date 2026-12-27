@@ -36,6 +36,9 @@ final class ReleaseInstaller {
                 JSONObject release=getLatestReleaseWithApk(repo);
                 JSONObject asset=findApk(release);
                 if(asset==null)throw new IOException("لا يوجد APK في الإصدار المنشور.");
+                String manifestPackage=release.optString("_store_package_name","");
+                if(!manifestPackage.isEmpty()&&!pkg.equals(manifestPackage))
+                    throw new IOException("معرّف التطبيق في ملف التحديث لا يطابق الكتالوج: "+manifestPackage);
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
                 String available=displayReleaseVersion(release);
                 if(installed!=null&&!canCompareVersions(release,installed))
@@ -62,7 +65,45 @@ final class ReleaseInstaller {
         int[] local=versionParts(current);
         return remote!=null&&local!=null&&compareVersions(remote,local)>0;
     }
+    private static void loadReleaseManifest(JSONObject release){
+        JSONArray assets=release.optJSONArray("assets");if(assets==null)return;
+        for(int i=0;i<assets.length();i++){
+            JSONObject asset=assets.optJSONObject(i);if(asset==null)continue;
+            String name=asset.optString("name","").toLowerCase(Locale.ROOT);
+            if(!name.endsWith("update.json"))continue;
+            String url=asset.optString("browser_download_url","");
+            if(!url.startsWith("https://github.com/"))continue;
+            try{
+                JSONObject manifest=getJson(url);
+                if(manifest.optInt("schema",0)<1)continue;
+                release.put("_store_version_code",manifest.optLong("versionCode",-1));
+                release.put("_store_package_name",manifest.optString("packageName",""));
+                release.put("_store_signer_sha256",manifest.optString("signerSha256",""));
+                JSONObject manifestAssets=manifest.optJSONObject("assets");
+                JSONArray releaseAssets=release.optJSONArray("assets");
+                if(manifestAssets!=null&&releaseAssets!=null){
+                    java.util.Iterator<String> keys=manifestAssets.keys();
+                    while(keys.hasNext()){
+                        JSONObject item=manifestAssets.optJSONObject(keys.next());if(item==null)continue;
+                        String apkName=item.optString("name","");
+                        String hash=item.optString("sha256","");
+                        if(apkName.isEmpty()||hash.isEmpty())continue;
+                        for(int j=0;j<releaseAssets.length();j++){
+                            JSONObject releaseAsset=releaseAssets.optJSONObject(j);
+                            if(releaseAsset!=null&&apkName.equals(releaseAsset.optString("name",""))){
+                                releaseAsset.put("digest","sha256:"+hash);break;
+                            }
+                        }
+                    }
+                }
+            }catch(Exception ignored){}
+            break;
+        }
+    }
+
     private static long releaseVersionCode(JSONObject release){
+        long manifestCode=release.optLong("_store_version_code",-1);
+        if(manifestCode>=0)return manifestCode;
         String body=release.optString("body","");
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)version\\s*[_ ]?code\\s*[:=]\\s*(\\d+)").matcher(body);
         if(m.find())try{return Long.parseLong(m.group(1));}catch(Exception ignored){}
@@ -133,6 +174,9 @@ final class ReleaseInstaller {
                 if(asset==null)throw new IOException("لا يوجد APK مرفق بآخر إصدار.");
                 String url=asset.optString("browser_download_url","");
                 if(!url.startsWith("https://github.com/"))throw new IOException("رابط APK غير موثوق.");
+                String manifestPackage=release.optString("_store_package_name","");
+                if(!manifestPackage.isEmpty()&&!pkg.equals(manifestPackage))
+                    throw new IOException("معرّف التطبيق في ملف التحديث لا يطابق الكتالوج: "+manifestPackage);
                 PackageInfo installed=installedInfo(activity.getPackageManager(),pkg);
                 if(installed!=null&&!canCompareVersions(release,installed))
                     throw new IOException("لا يمكن مقارنة الإصدار المنشور بالإصدار المثبّت؛ بيانات رقم الإصدار غير مكتملة.");
@@ -206,7 +250,8 @@ final class ReleaseInstaller {
                 // from one release with semantic version names from another release.
                 if(best==null||date.compareTo(bestDate)>0){best=candidate;bestDate=date;}
             }
-            if(best==null)throw new IOException("لا يوجد إصدار يحتوي على APK متوافق مع معمارية هذا الجهاز.");
+            if(best==null)throw new IOException("لا يوجد إصدار مستقر يحتوي على APK متوافق مع معمارية هذا الجهاز.");
+            loadReleaseManifest(best);
             RELEASE_CACHE.put(repository,new ReleaseCache(best));return best;
         }finally{c.disconnect();}
     }
