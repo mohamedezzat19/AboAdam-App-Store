@@ -73,7 +73,7 @@
     {
       "id": "vpn",
       "name": "AboAdam VPN",
-      "packageName": "io.nekohasekai.sagernet",
+      "packageName": "com.aboezzat.proxy",
       "category": "الشبكات والخصوصية",
       "group": "network",
       "minAndroid": "Android 7.0+",
