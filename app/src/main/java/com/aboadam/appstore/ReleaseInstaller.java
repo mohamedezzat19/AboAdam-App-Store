@@ -173,7 +173,7 @@ final class ReleaseInstaller {
     static JSONObject getLatestReleaseWithApk(String repository)throws Exception{
         ReleaseCache cached=RELEASE_CACHE.get(repository);
         if(cached!=null&&System.currentTimeMillis()-cached.time<RELEASE_CACHE_MS)return cached.release;
-        String endpoint="https://api.github.com/repos/mohamedezzat19/"+repository+"/releases?per_page=30";
+        String endpoint="https://api.github.com/repos/mohamedezzat19/"+repository+"/releases?per_page=100";
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
         c.setConnectTimeout(12000);c.setReadTimeout(15000);
         c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","AboAdam-App-Store");
@@ -195,7 +195,8 @@ final class ReleaseInstaller {
             JSONObject best=null;long bestCode=-1;int[] bestVersion=null;String bestDate="";
             for(int i=0;i<releases.length();i++){
                 JSONObject candidate=releases.optJSONObject(i);
-                if(candidate==null||candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false)||findApk(candidate)==null)continue;
+                if(candidate==null||candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false)
+                        ||isDevelopmentRelease(candidate)||findApk(candidate)==null)continue;
                 long code=releaseVersionCode(candidate);
                 int[] version=versionParts(candidate.optString("tag_name",""));
                 if(version==null)version=versionParts(candidate.optString("name",""));
@@ -214,6 +215,11 @@ final class ReleaseInstaller {
             RELEASE_CACHE.put(repository,new ReleaseCache(best));return best;
         }finally{c.disconnect();}
     }
+    private static boolean isDevelopmentRelease(JSONObject release){
+        String identity=(release.optString("tag_name","")+" "+release.optString("name","")).toLowerCase(Locale.ROOT);
+        return identity.matches(".*(^|[^a-z])(debug|dev|development|test)([^a-z]|$).*");
+    }
+
     static JSONObject findApk(JSONObject release){
         JSONArray assets=release.optJSONArray("assets");if(assets==null)return null;
         JSONObject generic=null,first=null;
@@ -221,7 +227,7 @@ final class ReleaseInstaller {
         for(int i=0;i<assets.length();i++){
             JSONObject a=assets.optJSONObject(i);if(a==null)continue;
             String name=a.optString("name").toLowerCase(Locale.ROOT);
-            if(!name.endsWith(".apk"))continue;
+            if(!name.endsWith(".apk")||name.contains("debug")||name.contains("dev-build")||name.contains("test-build"))continue;
             if(first==null)first=a;
             boolean abiVariant=name.contains("arm64-v8a")||name.contains("armeabi-v7a")||name.contains("x86_64")||name.contains("x86");
             if(abiVariant){
