@@ -71,8 +71,20 @@ public final class DownloadService extends Service {
             c.setRequestProperty("User-Agent","AboAdam-App-Store");
             if(existing>0)c.setRequestProperty("Range","bytes="+existing+"-");
             int code=c.getResponseCode();
+            if(code<200||code>=300){c.disconnect();throw new IOException("خادم التنزيل أعاد استجابة غير ناجحة (HTTP "+code+").");}
             boolean append=existing>0&&code==206;
-            if(existing>0&&!append){existing=0;if(part.exists())part.delete();}
+            if(append){
+                String contentRange=c.getHeaderField("Content-Range");
+                String expectedPrefix="bytes "+existing+"-";
+                if(contentRange==null||!contentRange.startsWith(expectedPrefix)){
+                    c.disconnect();
+                    throw new IOException("تعذر التأكد من موضع استكمال التنزيل؛ احتفظنا بالجزء السابق لحين إعادة المحاولة بأمان.");
+                }
+            }else if(existing>0){
+                // The server ignored Range and returned a full response: restart cleanly, never append twice.
+                existing=0;
+                if(part.exists())part.delete();
+            }
             long total=expectedSize>0?expectedSize:(c.getContentLengthLong()>0?existing+c.getContentLengthLong():-1);
             try(InputStream in=c.getInputStream();RandomAccessFile out=new RandomAccessFile(part,"rw")){
                 if(!append)out.setLength(0);else out.seek(existing);
