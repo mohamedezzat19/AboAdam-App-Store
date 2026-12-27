@@ -3,7 +3,7 @@ const APPS = [
   {id:"share",name:"AboAdam Share",packageName:"com.aboezzat.share",repo:"AboAdam-share"},
   {id:"cast",name:"AboAdam Cast",packageName:"com.aboezzat.share.legacy",repo:"AboEzzat-Cast"},
   {id:"receiver",name:"AboAdam Receiver",packageName:"com.aboezzat.receiver",repo:"AboEzzat-Receiver"},
-  {id:"vpn",name:"AboAdam VPN",packageName:"io.nekohasekai.sagernet",repo:"AboEzzat-VPN"},
+  {id:"vpn",name:"AboAdam VPN",packageName:"com.aboezzat.proxy",repo:"AboEzzat-VPN"},
   {id:"router",name:"AboAdam Router",packageName:"com.aboadam.router",repo:"AboAdam-Router"},
   {id:"player",name:"AboAdam Player",packageName:"com.aboezzat.videoplayer",repo:"AboEzzat-Player"},
   {id:"proxy-router",name:"AboAdam Proxy Router",packageName:"com.aboezzat.proxyrouter",repo:"AboEzzat-Proxy-Router"},
