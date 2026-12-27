@@ -114,7 +114,7 @@ jobs:
           }
           with open("update.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write("\n")
           PY
 
       - name: Upload signed APK artifact
