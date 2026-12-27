@@ -141,7 +141,7 @@
     },
     {
       "id": "proxy-router",
-      "name": "AboEzzat Proxy Router",
+      "name": "AboAdam Proxy Router",
       "packageName": "com.aboezzat.proxyrouter",
       "category": "أدوات الشبكة",
       "group": "network",
@@ -163,7 +163,7 @@
     },
     {
       "id": "multi-audio",
-      "name": "AboEzzat Multi Audio",
+      "name": "AboAdam Multi Audio",
       "packageName": "com.aboezzat.multiaudio",
       "category": "الصوت والبلوتوث",
       "group": "media",
