@@ -6,8 +6,8 @@ const APPS = [
   {id:"vpn",name:"AboAdam VPN",packageName:"io.nekohasekai.sagernet",repo:"AboEzzat-VPN"},
   {id:"router",name:"AboAdam Router",packageName:"com.aboadam.router",repo:"AboAdam-Router"},
   {id:"player",name:"AboAdam Player",packageName:"com.aboezzat.videoplayer",repo:"AboEzzat-Player"},
-  {id:"proxy-router",name:"AboEzzat Proxy Router",packageName:"com.aboezzat.proxyrouter",repo:"AboEzzat-Proxy-Router"},
-  {id:"multi-audio",name:"AboEzzat Multi Audio",packageName:"com.aboezzat.multiaudio",repo:"AboEzzat-Multi-Audio"},
+  {id:"proxy-router",name:"AboAdam Proxy Router",packageName:"com.aboezzat.proxyrouter",repo:"AboEzzat-Proxy-Router"},
+  {id:"multi-audio",name:"AboAdam Multi Audio",packageName:"com.aboezzat.multiaudio",repo:"AboEzzat-Multi-Audio"},
   {id:"autotap",name:"AboAdam AutoTap",packageName:"com.aboezzat.autotap",repo:"AboAdam-AutoTap"},
   {id:"downloader",name:"AboAdam Downloader",packageName:"com.aboadam.downloader",repo:"AboAdam_Downloader"},
   {id:"app-store",name:"AboAdam App Store",packageName:"com.aboadam.appstore",repo:"AboAdam-App-Store"}
