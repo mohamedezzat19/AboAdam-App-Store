@@ -58,6 +58,13 @@ public final class AboAdamMessagingService extends FirebaseMessagingService {
         if(!NotificationManagerCompat.from(this).areNotificationsEnabled()){
             recordStatus("blocked_android_notifications_disabled");return;
         }
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationManager manager=getSystemService(NotificationManager.class);
+            NotificationChannel channel=manager==null?null:manager.getNotificationChannel(CHANNEL);
+            if(channel!=null&&channel.getImportance()==NotificationManager.IMPORTANCE_NONE){
+                recordStatus("blocked_update_channel_disabled");return;
+            }
+        }
         int id=70000+(appId.hashCode()&0x3fff);
         Intent open=new Intent(this,MainActivity.class).putExtra("update_app_id",appId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
