@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Bundle;
+import android.os.Bundle;\nimport org.json.JSONObject;
 import androidx.core.content.FileProvider;
 import java.io.File;
 
@@ -13,13 +13,57 @@ public final class DownloadActionActivity extends Activity {
     static final String ACTION_DELETE="com.aboadam.appstore.DELETE_DOWNLOADED";
     static final String ACTION_CANCEL="com.aboadam.appstore.CANCEL_DOWNLOAD";
     static final String ACTION_RETRY="com.aboadam.appstore.RETRY_DOWNLOAD";
+    static final String ACTION_CHECK_UPDATE="com.aboadam.appstore.CHECK_UPDATE_DIRECT";
+    static final String ACTION_CANCEL_TASK="com.aboadam.appstore.CANCEL_DOWNLOAD_TASK";
+    static final String ACTION_RETRY_TASK="com.aboadam.appstore.RETRY_DOWNLOAD_TASK";
     private String filePath,packageName,appName;
     private boolean signatureMismatch;
     private boolean waitingForInstaller=false;
     private long expectedVersionCode=-1;
+    private String stateKey="download_state";
+    private int notificationId=DownloadService.NOTIFICATION_ID;
+    private android.content.SharedPreferences statePrefs(){return getSharedPreferences(stateKey,MODE_PRIVATE);}
+    private int currentNotificationId(){return notificationId;}
+    private JSONObject findCatalogApp(String appId){
+        if(appId==null||appId.isEmpty())return null;
+        try(java.io.InputStream in=getAssets().open("apps.json");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+            byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+            org.json.JSONArray apps=new org.json.JSONObject(out.toString("UTF-8")).getJSONArray("apps");
+            for(int x=0;x<apps.length();x++){JSONObject app=apps.optJSONObject(x);if(app!=null&&appId.equals(app.optString("id")))return app;}
+        }catch(Exception ignored){}
+        return null;
+    }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         Intent i=getIntent();String a=i.getAction();
+        stateKey=i.getStringExtra("state_key");if(stateKey==null||stateKey.isEmpty())stateKey="download_state";
+        notificationId=i.getIntExtra("notification_id",DownloadService.NOTIFICATION_ID);
+        if(ACTION_CHECK_UPDATE.equals(a)){
+            JSONObject app=findCatalogApp(i.getStringExtra("app_id"));
+            if(app==null){finish();return;}
+            ReleaseInstaller.checkAndInstall(this,app);
+            return;
+        }
+        if(ACTION_CANCEL_TASK.equals(a)){
+            String pkg=i.getStringExtra("package");
+            if(pkg!=null)androidx.work.WorkManager.getInstance(getApplicationContext()).cancelUniqueWork(DownloadTaskIds.workName(pkg));
+            androidx.core.app.NotificationManagerCompat.from(this).cancel(currentNotificationId());
+            finish();return;
+        }
+        if(ACTION_RETRY_TASK.equals(a)){
+            android.content.SharedPreferences p=statePrefs();
+            String pkg=p.getString("package",i.getStringExtra("package"));
+            String url=p.getString("url",null),repo=p.getString("repository",null);
+            if(pkg!=null&&url!=null&&repo!=null){
+                androidx.work.Data data=new androidx.work.Data.Builder().putString("url",url)
+                    .putString("repository",repo).putString("package",pkg)
+                    .putString("name",p.getString("name","تطبيق AboAdam"))
+                    .putLong("size",p.getLong("size",-1)).putString("digest",p.getString("digest",""))
+                    .putString("signer_sha256",p.getString("signer_sha256","")).build();
+                DownloadWorker.enqueue(getApplicationContext(),data);
+            }
+            finish();return;
+        }
         if(ACTION_CANCEL.equals(a)){
             Intent s=new Intent(this,DownloadService.class);s.setAction(DownloadService.ACTION_CANCEL);startService(s);finish();return;
         }
