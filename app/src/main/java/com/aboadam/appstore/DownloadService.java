@@ -131,7 +131,9 @@ public final class DownloadService extends Service {
             PackageInfo current=installedInfo(packageName);
             if(current!=null){
                 if(!sameSigner(current,archive))throw new SecurityException("تم رفض التحديث: شهادة توقيع APK مختلفة عن التطبيق المثبّت. لم يتم حذف التطبيق أو استبداله.");
-                long downloadedVersion=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode;\n                long installedVersion=Build.VERSION.SDK_INT>=28?current.getLongVersionCode():current.versionCode;\n                if(downloadedVersion<=installedVersion)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
+                long downloadedVersion=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode;
+                long installedVersion=Build.VERSION.SDK_INT>=28?current.getLongVersionCode():current.versionCode;
+                if(downloadedVersion<=installedVersion)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
