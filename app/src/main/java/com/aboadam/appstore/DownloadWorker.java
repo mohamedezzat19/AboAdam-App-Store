@@ -138,9 +138,9 @@ public final class DownloadWorker extends Worker {
             if (signer != null && !signer.isEmpty() && !matchesSigner(archive, signer))
                 throw new SecurityException("بصمة توقيع الناشر لا تطابق البصمة الموثوقة.");
             PackageInfo installed = installedInfo(packageName);
+            boolean signatureMismatch = false;
             if (installed != null) {
-                if (!sameSigner(installed, archive))
-                    throw new SecurityException("شهادة توقيع APK مختلفة عن التطبيق المثبّت.");
+                signatureMismatch = !sameSigner(installed, archive);
                 long downloaded = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
                 long current = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : installed.versionCode;
                 if (downloaded <= current) throw new IOException("التطبيق مثبت بالفعل على هذا الإصدار أو إصدار أحدث.");
@@ -154,7 +154,8 @@ public final class DownloadWorker extends Worker {
                     .setAction(DownloadActionActivity.ACTION_INSTALL)
                     .putExtra("file", apk.getAbsolutePath()).putExtra("package", packageName)
                     .putExtra("name", appName).putExtra("state_key", stateName)
-                    .putExtra("notification_id", notificationId);
+                    .putExtra("notification_id", notificationId)
+                    .putExtra("signature_mismatch", signatureMismatch);
             PendingIntent installPending = PendingIntent.getActivity(getApplicationContext(),
                     notificationId + 1, install, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Intent delete = new Intent(getApplicationContext(), DownloadActionActivity.class)
@@ -196,12 +197,19 @@ public final class DownloadWorker extends Worker {
         return new ForegroundInfo(notificationId, n);
     }
     private NotificationCompat.Builder base(String title, String text) {
+        Intent cancel = new Intent(getApplicationContext(), DownloadActionActivity.class)
+                .setAction(DownloadActionActivity.ACTION_CANCEL_TASK)
+                .putExtra("package", packageName).putExtra("state_key", stateName)
+                .putExtra("notification_id", notificationId);
+        PendingIntent cancelPending = PendingIntent.getActivity(getApplicationContext(),
+                notificationId + 4, cancel, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(getApplicationContext(), CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title).setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_PROGRESS);
+                .setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إلغاء", cancelPending);
     }
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
