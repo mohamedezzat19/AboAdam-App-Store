@@ -113,7 +113,7 @@ public final class DownloadActionActivity extends Activity {
                 finish();return;
             }
             android.content.pm.PackageInfo archive=getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(),0);
-            expectedVersionCode=archive==null?-1:archive.versionCode;
+            expectedVersionCode=archive==null?-1:(Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode);
             Uri uri=FileProvider.getUriForFile(this,getPackageName()+".files",f);
             Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);
