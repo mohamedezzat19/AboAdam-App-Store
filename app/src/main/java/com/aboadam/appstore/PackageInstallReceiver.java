@@ -15,8 +15,12 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
         String installedPackage = intent.getData().getSchemeSpecificPart();
         if (installedPackage == null) return;
         android.content.SharedPreferences state =
-                context.getSharedPreferences("download_state", Context.MODE_PRIVATE);
+                context.getSharedPreferences(DownloadTaskIds.stateName(installedPackage), Context.MODE_PRIVATE);
         String expectedPackage = state.getString("package", "");
+        if (expectedPackage.isEmpty()) {
+            state = context.getSharedPreferences("download_state", Context.MODE_PRIVATE);
+            expectedPackage = state.getString("package", "");
+        }
         if (!installedPackage.equals(expectedPackage)) return;
         long expected = state.getLong("expected_version_code", -1);
         try {
@@ -33,6 +37,7 @@ public final class PackageInstallReceiver extends BroadcastReceiver {
             if (!path.isEmpty()) new File(path).delete();
             state.edit().putBoolean("verified_ready", false).remove("apk_path")
                     .remove("expected_version_code").apply();
+            NotificationManagerCompat.from(context).cancel(DownloadTaskIds.notificationId(installedPackage));
             NotificationManagerCompat.from(context).cancel(DownloadService.NOTIFICATION_ID);
         } catch (Exception ignored) {
             // Keep the verified APK and notification if Android has not exposed the installed package yet.
