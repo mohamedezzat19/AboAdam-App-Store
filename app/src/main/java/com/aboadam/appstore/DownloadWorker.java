@@ -32,7 +32,7 @@ public final class DownloadWorker extends Worker {
     private final String packageName, repository, appName, url, digest, signer;
     private final long expectedSize;
     private final String stateName;
-    private final int notificationId;
+    private final int notificationId, foregroundNotificationId;
     private volatile long lastSampleTime, lastSampleBytes, speed;
 
     public DownloadWorker(Context context, WorkerParameters params) {
@@ -46,6 +46,7 @@ public final class DownloadWorker extends Worker {
         expectedSize = getInputData().getLong("size", -1);
         stateName = DownloadTaskIds.stateName(packageName);
         notificationId = DownloadTaskIds.notificationId(packageName);
+        foregroundNotificationId = notificationId + 20000;
     }
 
     public static void enqueue(Context context, Data data) {
@@ -202,7 +203,7 @@ public final class DownloadWorker extends Worker {
             return Result.failure();
         } catch (Exception e) {
             if (getRunAttemptCount() < 3 && !isStopped()) {
-                NotificationManagerCompat.from(getApplicationContext()).notify(notificationId,
+                NotificationManagerCompat.from(getApplicationContext()).notify(foregroundNotificationId,
                         base(safeName(), "مشكلة مؤقتة — ستتم إعادة المحاولة تلقائيًا.")
                                 .setProgress(0, 0, true).setOngoing(true).build());
                 return Result.retry();
@@ -216,8 +217,8 @@ public final class DownloadWorker extends Worker {
         Notification n = base(title, text).setOngoing(true)
                 .setProgress(100, 0, indeterminate).build();
         if (Build.VERSION.SDK_INT >= 29)
-            return new ForegroundInfo(notificationId, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        return new ForegroundInfo(notificationId, n);
+            return new ForegroundInfo(foregroundNotificationId, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        return new ForegroundInfo(foregroundNotificationId, n);
     }
     private NotificationCompat.Builder base(String title, String text) {
         Intent cancel = new Intent(getApplicationContext(), DownloadActionActivity.class)
@@ -252,7 +253,7 @@ public final class DownloadWorker extends Worker {
         String detail = total > 0 ? human(done) + " / " + human(total) + " • " + progress + "%"
                 : human(done) + " تم تنزيله";
         if (speed > 0) detail += " • " + human(speed) + "/ث";
-        NotificationManagerCompat.from(getApplicationContext()).notify(notificationId,
+        NotificationManagerCompat.from(getApplicationContext()).notify(foregroundNotificationId,
                 base(safeName(), detail).setProgress(100, Math.max(0, progress), progress < 0)
                         .setOngoing(true).build());
     }
