@@ -18,7 +18,7 @@ A separate Cloudflare Worker named `aboadam-push`. It does not replace or modify
    - `SCAN_SECRET`: a long random value protecting manual scans.
 4. Add a one-minute Cron Trigger (`* * * * *`).
 5. Check `GET /health` for service availability and `GET /status` for the latest scan, per-app result, release version, FCM message name, and any sanitized error. The status endpoint never returns secrets.
-6. On the first scan, other apps are recorded as a baseline. The App Store itself sends one initial test notification if it has no saved baseline yet. Subsequent new stable releases send one notification each.
+6. On the first scan, other apps are recorded as a baseline. The App Store itself sends one initial test notification if it has no saved baseline yet. Subsequent new stable releases send one notification each. If the initial test was sent before a device subscribed, publish a new Store release after confirming subscription; the Worker intentionally does not resend an already-processed release.
 
 ## Android Firebase configuration
 The Store must be registered in the same Firebase project with Android package `com.aboadam.appstore`. Copy the four client values from that Android app into `app/src/main/res/values/fcm_config.xml`: `fcm_api_key`, `fcm_app_id`, `fcm_project_id`, and `fcm_sender_id`. The app subscribes to topic `aboadam-store-updates` at startup and when its FCM token is refreshed. Subscription success or failure is recorded locally.
