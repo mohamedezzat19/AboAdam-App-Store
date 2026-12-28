@@ -178,7 +178,7 @@ public final class DownloadWorker extends Worker {
             postFailure(e.getMessage() == null ? "تم رفض ملف APK لأسباب أمنية." : e.getMessage(), false);
             return Result.failure();
         } catch (Exception e) {
-            if (runAttemptCount < 3 && !isStopped()) {
+            if (getRunAttemptCount() < 3 && !isStopped()) {
                 NotificationManagerCompat.from(getApplicationContext()).notify(notificationId,
                         base(safeName(), "مشكلة مؤقتة — ستتم إعادة المحاولة تلقائيًا.")
                                 .setProgress(0, 0, true).setOngoing(true).build());
