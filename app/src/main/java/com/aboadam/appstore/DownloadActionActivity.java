@@ -24,8 +24,21 @@ public final class DownloadActionActivity extends Activity {
             Intent s=new Intent(this,DownloadService.class);s.setAction(DownloadService.ACTION_CANCEL);startService(s);finish();return;
         }
         if(ACTION_DELETE.equals(a)){
-            String path=i.getStringExtra("file");if(path!=null)new File(path).delete();
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);finish();return;
+            String path=i.getStringExtra("file");
+            if(path!=null){
+                File file=new File(path);
+                if(file.exists())file.delete();
+                android.content.SharedPreferences state=getSharedPreferences("download_state",MODE_PRIVATE);
+                android.content.SharedPreferences.Editor edit=state.edit();
+                if(path.equals(state.getString("apk_path",""))){
+                    edit.putBoolean("verified_ready",false)
+                            .remove("apk_path")
+                            .remove("expected_version_code");
+                }
+                edit.apply();
+            }
+            androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);
+            finish();return;
         }
         if(ACTION_RETRY.equals(a)){Intent retry=new Intent(this,DownloadService.class);retry.setAction(DownloadService.ACTION_RETRY);if(Build.VERSION.SDK_INT>=26)startForegroundService(retry);else startService(retry);finish();return;}
         filePath=i.getStringExtra("file");packageName=i.getStringExtra("package");appName=i.getStringExtra("name");
