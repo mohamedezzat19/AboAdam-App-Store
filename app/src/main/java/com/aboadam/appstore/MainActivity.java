@@ -315,14 +315,14 @@ public class MainActivity extends Activity {
         String subscription=checked?(subscribed?"مشترك بنجاح":"فشل الاشتراك"):"لم يتم تأكيد الاشتراك بعد";
         String lastMessage=receivedAt==0?"لم تصل أي رسالة FCM حتى الآن":
                 p.getString("last_app_name","تطبيق")+" • "+p.getString("last_version","")+
-                "\\nوقت الاستقبال: "+new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(receivedAt));
+                "\nوقت الاستقبال: "+new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(receivedAt));
         String status=p.getString("last_status","لا توجد نتيجة");
         String error=p.getString("topic_error","");
         String detail="حالة الاشتراك: "+subscription+
-                (checkedAt>0?"\\nآخر فحص للاشتراك: "+new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(checkedAt)):"")+
-                "\\n\\nآخر رسالة: "+lastMessage+
-                "\\n\\nنتيجة المعالجة: "+status+
-                (error.isEmpty()?"":"\\nتفاصيل الخطأ: "+error);
+                (checkedAt>0?"\nآخر فحص للاشتراك: "+new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(checkedAt)):"")+
+                "\n\nآخر رسالة: "+lastMessage+
+                "\n\nنتيجة المعالجة: "+status+
+                (error.isEmpty()?"":"\nتفاصيل الخطأ: "+error);
         new AlertDialog.Builder(this).setTitle("تشخيص إشعارات المتجر").setMessage(detail)
                 .setPositiveButton("إعادة فحص الاشتراك",(d,w)->AboAdamApp.subscribeFrom(this))
                 .setNegativeButton("إغلاق",null).show();
