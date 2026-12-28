@@ -16,9 +16,8 @@ public final class AboAdamApp extends Application {
 
     static void subscribeFrom(android.content.Context context) {
         try {
-            FirebaseApp firebase;
             try {
-                firebase = FirebaseApp.getInstance();
+                FirebaseApp.getInstance();
             } catch (IllegalStateException missing) {
                 String api = context.getString(R.string.fcm_api_key);
                 String app = context.getString(R.string.fcm_app_id);
@@ -31,13 +30,13 @@ public final class AboAdamApp extends Application {
                 FirebaseOptions options = new FirebaseOptions.Builder()
                         .setApiKey(api).setApplicationId(app).setProjectId(project)
                         .setGcmSenderId(sender).build();
-                firebase = FirebaseApp.initializeApp(context, options);
+                FirebaseApp initialized = FirebaseApp.initializeApp(context, options);
+                if (initialized == null) {
+                    record(context, false, "FirebaseApp initialization returned null");
+                    return;
+                }
             }
-            if (firebase == null) {
-                record(context, false, "FirebaseApp initialization returned null");
-                return;
-            }
-            FirebaseMessaging.getInstance(firebase).subscribeToTopic(TOPIC)
+            FirebaseMessaging.getInstance().subscribeToTopic(TOPIC)
                     .addOnCompleteListener(task -> {
                         String error = task.isSuccessful() ? "" :
                                 (task.getException() == null ? "Unknown subscription error" :
