@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(7,13,34));
         storePrefs=getSharedPreferences("store_ui",MODE_PRIVATE);
         loadCatalog();
+        clearLegacyUpdateNotifications();
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},81);
         buildScreen();
@@ -74,6 +75,22 @@ public class MainActivity extends Activity {
             }
         }
         intent.removeExtra("update_app_id");intent.removeExtra("start_update_app_id");
+    }
+
+    private void clearLegacyUpdateNotifications(){
+        // Remove duplicate alerts created by the retired local polling worker.
+        try{
+            androidx.core.app.NotificationManagerCompat manager =
+                    androidx.core.app.NotificationManagerCompat.from(this);
+            if(apps!=null){
+                for(int i=0;i<apps.length();i++){
+                    JSONObject app=apps.optJSONObject(i);
+                    if(app==null)continue;
+                    String id=app.optString("id","");
+                    if(!id.isEmpty())manager.cancel(8100+(id.hashCode()&0x3fff));
+                }
+            }
+        }catch(Exception ignored){}
     }
 
     private void disableLegacyPolling(){
