@@ -4,7 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Bundle;\nimport org.json.JSONObject;
+import android.os.Bundle;
+import org.json.JSONObject;
 import androidx.core.content.FileProvider;
 import java.io.File;
 
@@ -72,7 +73,7 @@ public final class DownloadActionActivity extends Activity {
             if(path!=null){
                 File file=new File(path);
                 if(file.exists())file.delete();
-                android.content.SharedPreferences downloadState=getSharedPreferences("download_state",MODE_PRIVATE);
+                android.content.SharedPreferences downloadState=statePrefs();
                 android.content.SharedPreferences.Editor edit=downloadState.edit();
                 if(path.equals(downloadState.getString("apk_path",""))){
                     edit.putBoolean("verified_ready",false)
@@ -81,7 +82,7 @@ public final class DownloadActionActivity extends Activity {
                 }
                 edit.apply();
             }
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);
+            androidx.core.app.NotificationManagerCompat.from(this).cancel(currentNotificationId());
             finish();return;
         }
         if(ACTION_RETRY.equals(a)){Intent retry=new Intent(this,DownloadService.class);retry.setAction(DownloadService.ACTION_RETRY);if(Build.VERSION.SDK_INT>=26)startForegroundService(retry);else startService(retry);finish();return;}
@@ -90,7 +91,7 @@ public final class DownloadActionActivity extends Activity {
         if(filePath==null){finish();return;}
         if(signatureMismatch)showSignatureMismatchDialog();else install();
     }
-    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;new android.os.Handler(getMainLooper()).postDelayed(()->{if(isInstalledVersion(packageName,expectedVersionCode)){getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).apply();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();}finish();},1200);}}
+    @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;new android.os.Handler(getMainLooper()).postDelayed(()->{if(isInstalledVersion(packageName,expectedVersionCode)){statePrefs().edit().putBoolean("verified_ready",false).apply();androidx.core.app.NotificationManagerCompat.from(this).cancel(currentNotificationId());new File(filePath).delete();}finish();},1200);}}
     private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);long installed=Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;return version<0||installed>=version;}catch(Exception e){return false;}}
     private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
     private android.graphics.drawable.GradientDrawable panel(int color,int radius){
@@ -125,12 +126,12 @@ public final class DownloadActionActivity extends Activity {
         keep.setOnClickListener(v->{dialog.dismiss();finish();});remove.setOnClickListener(v->{dialog.dismiss();uninstallOld();});
         discard.setOnClickListener(v->{
             new File(filePath).delete();
-            android.content.SharedPreferences downloadState=getSharedPreferences("download_state",MODE_PRIVATE);
+            android.content.SharedPreferences downloadState=statePrefs();
             if(filePath.equals(downloadState.getString("apk_path",""))){
                 downloadState.edit().putBoolean("verified_ready",false)
                         .remove("apk_path").remove("expected_version_code").apply();
             }
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);
+            androidx.core.app.NotificationManagerCompat.from(this).cancel(currentNotificationId());
             dialog.dismiss();finish();
         });
         dialog.setView(root);dialog.setCancelable(true);dialog.setOnCancelListener(d->finish());dialog.show();
