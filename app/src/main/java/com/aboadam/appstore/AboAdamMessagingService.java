@@ -69,8 +69,10 @@ public final class AboAdamMessagingService extends FirebaseMessagingService {
         Intent open=new Intent(this,MainActivity.class).putExtra("update_app_id",appId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent openPage=PendingIntent.getActivity(this,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Intent update=new Intent(this,MainActivity.class).putExtra("update_app_id",appId).putExtra("start_update_app_id",appId)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent update=new Intent(this,DownloadActionActivity.class)
+                .setAction(DownloadActionActivity.ACTION_CHECK_UPDATE)
+                .putExtra("app_id",appId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent startUpdate=PendingIntent.getActivity(this,id+1,update,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder n=new NotificationCompat.Builder(this,CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher)
