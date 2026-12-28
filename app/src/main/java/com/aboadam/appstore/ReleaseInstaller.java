@@ -300,7 +300,7 @@ final class ReleaseInstaller {
         close.setGravity(android.view.Gravity.CENTER);close.setPadding(0,dialogDp(activity,11),0,dialogDp(activity,8));
         root.addView(close);
         retry.setOnClickListener(v->{dialog.dismiss();checkAndInstall(activity,app);});
-        close.setOnClickListener(v->dialog.dismiss());
+        close.setOnClickListener(v->{dialog.dismiss();if(activity instanceof DownloadActionActivity)activity.finish();});
         dialog.setView(root);dialog.show();
         if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             dialog.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels*.90f),-2);}
