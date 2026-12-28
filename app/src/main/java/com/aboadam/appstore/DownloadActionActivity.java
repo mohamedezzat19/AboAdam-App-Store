@@ -47,7 +47,7 @@ public final class DownloadActionActivity extends Activity {
         if(signatureMismatch)showSignatureMismatchDialog();else install();
     }
     @Override protected void onResume(){super.onResume();if(waitingForInstaller){waitingForInstaller=false;new android.os.Handler(getMainLooper()).postDelayed(()->{if(isInstalledVersion(packageName,expectedVersionCode)){getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",false).apply();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);new File(filePath).delete();}finish();},1200);}}
-    private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);return version<0||p.versionCode>=version;}catch(Exception e){return false;}}
+    private boolean isInstalledVersion(String pkg,long version){try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(pkg,0);long installed=Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;return version<0||installed>=version;}catch(Exception e){return false;}}
     private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
     private android.graphics.drawable.GradientDrawable panel(int color,int radius){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
