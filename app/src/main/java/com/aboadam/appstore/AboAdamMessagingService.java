@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import com.google.firebase.messaging.FirebaseMessagingService;
@@ -19,26 +20,44 @@ import java.util.Map;
 
 public final class AboAdamMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL="aboadam_push_updates";
+    private static final String TAG="AboAdamPush";
+
+    @Override public void onNewToken(String token) {
+        super.onNewToken(token);
+        Log.i(TAG,"FCM token refreshed; refreshing topic subscription");
+        AboAdamApp.subscribeFrom(this);
+    }
 
     @Override public void onMessageReceived(RemoteMessage message) {
         Map<String,String> data=message.getData();
         String appId=data.get("app_id");
-        if(appId==null||appId.isEmpty())return;
-        if(!getSharedPreferences("store_ui",MODE_PRIVATE).getBoolean("update_alerts_enabled",true))return;
         String appName=data.getOrDefault("app_name","تطبيق AboAdam");
         String version=data.getOrDefault("version","إصدار جديد");
+        android.content.SharedPreferences diagnostics=getSharedPreferences("push_diagnostics",MODE_PRIVATE);
+        diagnostics.edit().putLong("last_message_at",System.currentTimeMillis())
+                .putString("last_app_id",appId==null?"":appId)
+                .putString("last_app_name",appName).putString("last_version",version)
+                .putString("last_status","received").apply();
+        Log.i(TAG,"FCM message received: app_id="+appId+", version="+version);
+        if(appId==null||appId.isEmpty()){recordStatus("ignored_missing_app_id");return;}
+        if(!getSharedPreferences("store_ui",MODE_PRIVATE).getBoolean("update_alerts_enabled",true)){
+            recordStatus("blocked_by_store_setting");return;
+        }
         String packageName=data.getOrDefault("package_name","");
         if(packageName.isEmpty())packageName=findPackageName(appId);
+        if(packageName.isEmpty()){recordStatus("ignored_missing_package");return;}
         String oldVersion="غير مثبت";
-        if(packageName.isEmpty())return;
         try{
             PackageInfo installed;
             if(Build.VERSION.SDK_INT>=33)installed=getPackageManager().getPackageInfo(packageName,PackageManager.PackageInfoFlags.of(0));
             else installed=getPackageManager().getPackageInfo(packageName,0);
             oldVersion=installed.versionName==null?"غير معروف":installed.versionName;
-        }catch(Exception notInstalled){return;}
+        }catch(Exception notInstalled){recordStatus("ignored_app_not_installed");return;}
 
         createChannel();
+        if(!NotificationManagerCompat.from(this).areNotificationsEnabled()){
+            recordStatus("blocked_android_notifications_disabled");return;
+        }
         int id=70000+(appId.hashCode()&0x3fff);
         Intent open=new Intent(this,MainActivity.class).putExtra("update_app_id",appId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -54,7 +73,20 @@ public final class AboAdamMessagingService extends FirebaseMessagingService {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .addAction(0,"تحديث",startUpdate)
                 .addAction(0,"فتح",openPage);
-        try{NotificationManagerCompat.from(this).notify(id,n.build());}catch(SecurityException ignored){}
+        try{
+            NotificationManagerCompat.from(this).notify(id,n.build());
+            recordStatus("notification_posted");
+            Log.i(TAG,"Update notification posted for "+appId);
+        }catch(SecurityException error){
+            recordStatus("blocked_notification_security_exception");
+            Log.e(TAG,"Unable to post update notification",error);
+        }
+    }
+
+    private void recordStatus(String status){
+        getSharedPreferences("push_diagnostics",MODE_PRIVATE).edit()
+                .putString("last_status",status).apply();
+        Log.i(TAG,"Push handling status: "+status);
     }
 
     private String findPackageName(String appId){
