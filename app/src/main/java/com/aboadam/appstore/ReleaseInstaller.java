@@ -348,14 +348,20 @@ final class ReleaseInstaller {
 
     private static void startDownload(Activity activity,JSONObject app,JSONObject asset,String url,String signerSha256){
         try{
-            Intent i=new Intent(activity,DownloadService.class);i.setAction(DownloadService.ACTION_START);
-            i.putExtra("url",url);i.putExtra("repository",app.optString("repository"));
-            i.putExtra("package",app.optString("packageName"));i.putExtra("name",app.optString("name"));
-            i.putExtra("size",asset.optLong("size",-1));i.putExtra("digest",asset.optString("digest",""));
-            i.putExtra("signer_sha256",signerSha256);
-            if(Build.VERSION.SDK_INT>=26)activity.startForegroundService(i);else activity.startService(i);
-            toast(activity,"بدأ التنزيل. تابع تقدمه من إشعار أندرويد.");
-        }catch(Exception e){toast(activity,"تعذر بدء التنزيل: "+e.getMessage());}
+            String packageName=app.optString("packageName","");
+            androidx.work.Data data=new androidx.work.Data.Builder()
+                    .putString("url",url)
+                    .putString("repository",app.optString("repository"))
+                    .putString("package",packageName)
+                    .putString("name",app.optString("name"))
+                    .putLong("size",asset.optLong("size",-1))
+                    .putString("digest",asset.optString("digest",""))
+                    .putString("signer_sha256",signerSha256==null?"":signerSha256)
+                    .build();
+            DownloadWorker.enqueue(activity.getApplicationContext(),data);
+            toast(activity,"تمت إضافة "+app.optString("name","التطبيق")+" إلى قائمة التنزيلات. يمكنك بدء تنزيل تطبيقات أخرى دون إلغاء هذا التنزيل.");
+            if(activity instanceof DownloadActionActivity)activity.finish();
+        }catch(Exception e){toast(activity,"تعذر إضافة التنزيل: "+e.getMessage());}
     }
 
     static String notificationReleaseVersion(JSONObject release){
