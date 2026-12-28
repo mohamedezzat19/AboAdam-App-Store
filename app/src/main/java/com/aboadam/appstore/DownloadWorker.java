@@ -95,8 +95,24 @@ public final class DownloadWorker extends Worker {
             }
             boolean append = existing > 0 && code == 206;
             if (append) {
-                String range = connection.getHeaderField("Content-Range");
-                if (range == null || !range.startsWith("bytes " + existing + "-")) {
+                String rangeHeader = connection.getHeaderField("Content-Range");
+                java.util.regex.Matcher range = java.util.regex.Pattern
+                        .compile("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$", java.util.regex.Pattern.CASE_INSENSITIVE)
+                        .matcher(rangeHeader == null ? "" : rangeHeader.trim());
+                boolean validRange = false;
+                if (range.matches()) {
+                    try {
+                        long start = Long.parseLong(range.group(1));
+                        long end = Long.parseLong(range.group(2));
+                        long declaredTotal = "*".equals(range.group(3)) ? -1 : Long.parseLong(range.group(3));
+                        long responseLength = connection.getContentLengthLong();
+                        validRange = start == existing && end >= start
+                                && (declaredTotal < 0 || end < declaredTotal)
+                                && (responseLength < 0 || responseLength == end - start + 1)
+                                && (expectedSize <= 0 || declaredTotal < 0 || declaredTotal == expectedSize);
+                    } catch (NumberFormatException ignored) { validRange = false; }
+                }
+                if (!validRange) {
                     connection.disconnect();
                     throw new IOException("بيانات استكمال التنزيل غير متطابقة.");
                 }
@@ -175,7 +191,14 @@ public final class DownloadWorker extends Worker {
         } catch (InterruptedIOException e) {
             return Result.failure();
         } catch (SecurityException e) {
-            postFailure(e.getMessage() == null ? "تم رفض ملف APK لأسباب أمنية." : e.getMessage(), false);
+            String message = e.getMessage() == null ? "تم رفض ملف APK لأسباب أمنية." : e.getMessage();
+            if (message.contains("SHA-256") && getRunAttemptCount() == 0) {
+                File dir = new File(getApplicationContext().getFilesDir(), "apk");
+                File part = new File(dir, repository.replaceAll("[^A-Za-z0-9._-]", "_") + ".apk.part");
+                if (part.exists()) part.delete();
+                return Result.retry();
+            }
+            postFailure(message, false);
             return Result.failure();
         } catch (Exception e) {
             if (getRunAttemptCount() < 3 && !isStopped()) {
