@@ -82,7 +82,8 @@ final class ReleaseInstaller {
     static boolean isNewerRelease(JSONObject release,PackageInfo installed){
         if(release.optBoolean("_store_manifest_expected",false)){
             long publishedCode=releaseVersionCode(release);
-            return publishedCode>0&&publishedCode>installed.versionCode;
+            long installedCode=Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode;
+            return publishedCode>0&&publishedCode>installedCode;
         }
         int[] remote=versionParts(legacyVersionLabel(release));
         int[] local=versionParts(installed.versionName==null?"":installed.versionName);
