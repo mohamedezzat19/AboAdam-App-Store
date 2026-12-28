@@ -131,11 +131,11 @@ public final class DownloadService extends Service {
             PackageInfo current=installedInfo(packageName);
             if(current!=null){
                 if(!sameSigner(current,archive))throw new SecurityException("تم رفض التحديث: شهادة توقيع APK مختلفة عن التطبيق المثبّت. لم يتم حذف التطبيق أو استبداله.");
-                if(archive.versionCode<=current.versionCode)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
+                long downloadedVersion=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode;\n                long installedVersion=Build.VERSION.SDK_INT>=28?current.getLongVersionCode():current.versionCode;\n                if(downloadedVersion<=installedVersion)throw new IOException("الإصدار المثبّت أحدث أو يساوي ملف APK الذي تم تنزيله.");
             }
             if(apkFile.exists())apkFile.delete();
             if(!part.renameTo(apkFile))throw new IOException("تعذر حفظ ملف APK بعد التحقق.");
-            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).putString("apk_path",apkFile.getAbsolutePath()).putLong("expected_version_code",archive.getLongVersionCode()).putString("package",packageName).putInt("automatic_retries",0).putInt("integrity_retries",0).apply();
+            getSharedPreferences("download_state",MODE_PRIVATE).edit().putBoolean("verified_ready",true).putString("apk_path",apkFile.getAbsolutePath()).putLong("expected_version_code",Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode).putString("package",packageName).putInt("automatic_retries",0).putInt("integrity_retries",0).apply();
             Intent done=new Intent(this,DownloadActionActivity.class);
             done.setAction(DownloadActionActivity.ACTION_INSTALL);
             done.putExtra("file",apkFile.getAbsolutePath());done.putExtra("package",packageName);
