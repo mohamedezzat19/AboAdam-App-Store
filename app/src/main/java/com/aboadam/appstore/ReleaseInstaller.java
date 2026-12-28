@@ -235,7 +235,7 @@ final class ReleaseInstaller {
                 item.setGravity(android.view.Gravity.CENTER);item.setPadding(dialogDp(activity,10),dialogDp(activity,11),dialogDp(activity,10),dialogDp(activity,11));
                 item.setBackground(dialogShape(activity,android.graphics.Color.rgb(76,103,173),13));
                 android.widget.LinearLayout.LayoutParams ip=new android.widget.LinearLayout.LayoutParams(-1,-2);ip.topMargin=dialogDp(activity,7);root.addView(item,ip);
-                item.setOnClickListener(v->{dialog.dismiss();checkAndInstall(activity,app);});
+                item.setOnClickListener(v->{item.setEnabled(false);item.setText("جارٍ تجهيز التنزيل • "+name);checkAndInstall(activity,app);});
             }
         }
         android.widget.TextView close=dialogLabel(activity,"إغلاق",13,android.graphics.Color.rgb(70,80,103),true);
