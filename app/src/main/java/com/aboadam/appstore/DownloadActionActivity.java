@@ -28,9 +28,9 @@ public final class DownloadActionActivity extends Activity {
             if(path!=null){
                 File file=new File(path);
                 if(file.exists())file.delete();
-                android.content.SharedPreferences state=getSharedPreferences("download_state",MODE_PRIVATE);
-                android.content.SharedPreferences.Editor edit=state.edit();
-                if(path.equals(state.getString("apk_path",""))){
+                android.content.SharedPreferences downloadState=getSharedPreferences("download_state",MODE_PRIVATE);
+                android.content.SharedPreferences.Editor edit=downloadState.edit();
+                if(path.equals(downloadState.getString("apk_path",""))){
                     edit.putBoolean("verified_ready",false)
                             .remove("apk_path")
                             .remove("expected_version_code");
@@ -79,7 +79,16 @@ public final class DownloadActionActivity extends Activity {
         android.widget.LinearLayout.LayoutParams rp=new android.widget.LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(7);root.addView(remove,rp);
         android.widget.LinearLayout.LayoutParams dp2=new android.widget.LinearLayout.LayoutParams(-1,-2);dp2.topMargin=dp(7);root.addView(discard,dp2);
         keep.setOnClickListener(v->{dialog.dismiss();finish();});remove.setOnClickListener(v->{dialog.dismiss();uninstallOld();});
-        discard.setOnClickListener(v->{new File(filePath).delete();androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);dialog.dismiss();finish();});
+        discard.setOnClickListener(v->{
+            new File(filePath).delete();
+            android.content.SharedPreferences downloadState=getSharedPreferences("download_state",MODE_PRIVATE);
+            if(filePath.equals(downloadState.getString("apk_path",""))){
+                downloadState.edit().putBoolean("verified_ready",false)
+                        .remove("apk_path").remove("expected_version_code").apply();
+            }
+            androidx.core.app.NotificationManagerCompat.from(this).cancel(DownloadService.NOTIFICATION_ID);
+            dialog.dismiss();finish();
+        });
         dialog.setView(root);dialog.setCancelable(true);dialog.setOnCancelListener(d->finish());dialog.show();
         if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.90f),-2);}
     }
