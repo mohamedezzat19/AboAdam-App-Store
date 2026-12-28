@@ -2,7 +2,6 @@ package com.aboadam.appstore;
 
 import android.app.Application;
 import android.util.Log;
-import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -12,27 +11,7 @@ public final class AboAdamApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
-        ensureTopicSubscription();
-    }
-
-    static void ensureTopicSubscription() {
-        try {
-            FirebaseApp firebase;
-            try {
-                firebase = FirebaseApp.getInstance();
-            } catch (IllegalStateException missing) {
-                String api = android.app.Application.getProcessName() == null ? "" : "";
-                // Values are read from the initialized application context by the caller below.
-                return;
-            }
-            subscribe(firebase);
-        } catch (Exception error) {
-            Log.e("AboAdamPush", "Firebase initialization/subscription failed", error);
-        }
-    }
-
-    private void subscribe(FirebaseApp firebase) {
-        // Kept as an instance helper so initialization always uses this app's resources.
+        subscribeFrom(this);
     }
 
     static void subscribeFrom(android.content.Context context) {
