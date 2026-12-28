@@ -242,7 +242,7 @@ final class ReleaseInstaller {
         close.setGravity(android.view.Gravity.CENTER);close.setPadding(0,dialogDp(activity,12),0,dialogDp(activity,12));
         close.setBackground(dialogShape(activity,android.graphics.Color.rgb(230,233,243),13));
         android.widget.LinearLayout.LayoutParams cl=new android.widget.LinearLayout.LayoutParams(-1,-2);cl.topMargin=dialogDp(activity,12);root.addView(close,cl);
-        close.setOnClickListener(v->dialog.dismiss());
+        close.setOnClickListener(v->{dialog.dismiss();if(activity instanceof DownloadActionActivity)activity.finish();});
         dialog.setView(root);dialog.show();
         if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             dialog.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels*.92f),(int)(activity.getResources().getDisplayMetrics().heightPixels*.78f));}
@@ -267,7 +267,7 @@ final class ReleaseInstaller {
                 if(installed!=null&&!canCompareVersions(release,installed))
                     throw new IOException("لا يمكن مقارنة الإصدار المنشور بالإصدار المثبّت؛ بيانات رقم الإصدار غير مكتملة.");
                 if(installed!=null&&!isNewerRelease(release,installed)){
-                    MAIN.post(()->toast(activity,"التطبيق مثبت بالفعل على أحدث إصدار. لن يتم تنزيل نسخة مساوية أو أقدم."));
+                    MAIN.post(()->{toast(activity,"التطبيق مثبت بالفعل على أحدث إصدار. لن يتم تنزيل نسخة مساوية أو أقدم.");if(activity instanceof DownloadActionActivity)activity.finish();});
                     return;
                 }
                 String installedVersion=installed==null?"غير مثبت":installed.versionName+" ("+installed.versionCode+")";
@@ -342,7 +342,7 @@ final class ReleaseInstaller {
         go.setPadding(0,dialogDp(a,12),0,dialogDp(a,12));go.setBackground(dialogShape(a,android.graphics.Color.rgb(76,103,173),13));
         android.widget.LinearLayout.LayoutParams bp=new android.widget.LinearLayout.LayoutParams(0,-2,1);bp.setMargins(0,dialogDp(a,14),dialogDp(a,6),0);buttons.addView(go,bp);
         android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dialogDp(a,6),dialogDp(a,14),0,0);buttons.addView(later,lp);
-        root.addView(buttons);later.setOnClickListener(v->dialog.dismiss());go.setOnClickListener(v->{dialog.dismiss();download.run();});
+        root.addView(buttons);later.setOnClickListener(v->{dialog.dismiss();if(a instanceof DownloadActionActivity)a.finish();});go.setOnClickListener(v->{dialog.dismiss();download.run();});
         dialog.setView(root);dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(a.getResources().getDisplayMetrics().widthPixels*.90f),-2);}
     }
 
