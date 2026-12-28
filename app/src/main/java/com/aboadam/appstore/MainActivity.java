@@ -266,6 +266,10 @@ public class MainActivity extends Activity {
         updateHint.setPadding(dp(39),0,0,dp(9));card.addView(updateHint);
         addSettingsDivider(card);
 
+        TextView pushDiagTitle=text("تشخيص إشعارات المتجر",14,ink,true);
+        TextView pushDiagSub=text("اعرف هل الهاتف اشترك في القناة واستقبل آخر رسالة",11,soft,false);
+        addSettingsItem(card,"◈",pushDiagTitle,pushDiagSub,()->showPushDiagnostics());
+
         TextView notificationTitle=text("إعدادات إشعارات Android",14,ink,true);
         TextView notificationSub=text("التحكم في صوت وإظهار إشعارات التحديث والتنزيل",11,soft,false);
         addSettingsItem(card,"♧",notificationTitle,notificationSub,()->{
@@ -300,6 +304,28 @@ public class MainActivity extends Activity {
             int maxHeight=(int)(getResources().getDisplayMetrics().heightPixels*.82f);
             dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.92f),maxHeight);
         }
+    }
+
+    private void showPushDiagnostics(){
+        android.content.SharedPreferences p=getSharedPreferences("push_diagnostics",MODE_PRIVATE);
+        boolean checked=p.contains("topic_checked_at");
+        boolean subscribed=p.getBoolean("topic_subscribed",false);
+        long checkedAt=p.getLong("topic_checked_at",0);
+        long receivedAt=p.getLong("last_message_at",0);
+        String subscription=checked?(subscribed?"مشترك بنجاح":"فشل الاشتراك"):"لم يتم تأكيد الاشتراك بعد";
+        String lastMessage=receivedAt==0?"لم تصل أي رسالة FCM حتى الآن":
+                p.getString("last_app_name","تطبيق")+" • "+p.getString("last_version","")+
+                "\\nوقت الاستقبال: "+new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(receivedAt));
+        String status=p.getString("last_status","لا توجد نتيجة");
+        String error=p.getString("topic_error","");
+        String detail="حالة الاشتراك: "+subscription+
+                (checkedAt>0?"\\nآخر فحص للاشتراك: "+new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(checkedAt)):"")+
+                "\\n\\nآخر رسالة: "+lastMessage+
+                "\\n\\nنتيجة المعالجة: "+status+
+                (error.isEmpty()?"":"\\nتفاصيل الخطأ: "+error);
+        new AlertDialog.Builder(this).setTitle("تشخيص إشعارات المتجر").setMessage(detail)
+                .setPositiveButton("إعادة فحص الاشتراك",(d,w)->AboAdamApp.subscribeFrom(this))
+                .setNegativeButton("إغلاق",null).show();
     }
 
     private void addSettingsItem(LinearLayout parent,String glyph,TextView title,TextView subtitle,Runnable action){
