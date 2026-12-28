@@ -182,7 +182,7 @@ public final class DownloadWorker extends Worker {
                     notificationId + 2, delete, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification done = base(safeName() + " — اكتمل التنزيل",
                     "تم التحقق من الملف. اضغط تثبيت للمتابعة.")
-                    .setProgress(0, 0, false).setOngoing(false).setAutoCancel(false)
+                    .setProgress(0, 0, false).setOngoing(false).setAutoCancel(false).clearActions()
                     .addAction(android.R.drawable.ic_menu_view, "تثبيت", installPending)
                     .addAction(android.R.drawable.ic_menu_delete, "حذف", deletePending)
                     .setContentIntent(installPending).build();
