@@ -25,6 +25,30 @@ public final class DownloadActionActivity extends Activity {
     private int notificationId=DownloadService.NOTIFICATION_ID;
     private android.content.SharedPreferences statePrefs(){return getSharedPreferences(stateKey,MODE_PRIVATE);}
     private int currentNotificationId(){return notificationId;}
+
+    void showPreparing(){
+        android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        root.setBackgroundColor(android.graphics.Color.argb(190,5,12,32));
+        android.widget.LinearLayout content=new android.widget.LinearLayout(this);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);
+        content.setGravity(android.view.Gravity.CENTER);
+        android.widget.ProgressBar spinner=new android.widget.ProgressBar(this);
+        spinner.setIndeterminate(true);
+        if(Build.VERSION.SDK_INT>=21)spinner.setIndeterminateTintList(
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(116,190,255)));
+        android.widget.LinearLayout.LayoutParams sp=new android.widget.LinearLayout.LayoutParams(dp(48),dp(48));
+        content.addView(spinner,sp);
+        android.widget.TextView label=new android.widget.TextView(this);
+        label.setText("جارٍ التحقق وتجهيز التحديث…");
+        label.setTextColor(android.graphics.Color.WHITE);
+        label.setTextSize(14);
+        label.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(-2,-2);
+        lp.topMargin=dp(16);
+        content.addView(label,lp);
+        root.addView(content,new android.widget.FrameLayout.LayoutParams(-1,-1,android.view.Gravity.CENTER));
+        setContentView(root);
+    }
     private JSONObject findCatalogApp(String appId){
         if(appId==null||appId.isEmpty())return null;
         try(java.io.InputStream in=getAssets().open("apps.json");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
@@ -40,8 +64,11 @@ public final class DownloadActionActivity extends Activity {
         stateKey=i.getStringExtra("state_key");if(stateKey==null||stateKey.isEmpty())stateKey="download_state";
         notificationId=i.getIntExtra("notification_id",DownloadService.NOTIFICATION_ID);
         if(ACTION_CHECK_UPDATE.equals(a)){
+            int alertId=i.getIntExtra("notification_id",0);
+            if(alertId!=0)androidx.core.app.NotificationManagerCompat.from(this).cancel(alertId);
             JSONObject app=findCatalogApp(i.getStringExtra("app_id"));
             if(app==null){finish();return;}
+            showPreparing();
             ReleaseInstaller.checkAndInstall(this,app);
             return;
         }
