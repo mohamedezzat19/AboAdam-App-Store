@@ -77,8 +77,8 @@
       "category": "الشبكات والخصوصية",
       "group": "network",
       "minAndroid": "Android 7.0+",
-      "version": "1.0.4",
-      "versionCode": 5999,
+      "version": "1.0.3",
+      "versionCode": 4999,
       "description": "تطبيق Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box، مع دعم بروتوكولات متعددة وأجهزة Android وAndroid TV.",
       "features": [
         "إدارة ملفات واشتراكات البروكسي",
