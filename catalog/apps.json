@@ -37,7 +37,10 @@
       "packageName": "com.aboezzat.proxy",
       "packageVerified": true,
       "status": "catalogued",
-      "description": "تطبيق Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box، مع دعم أجهزة Android وAndroid TV."
+      "description": "تطبيق Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box، مع دعم أجهزة Android وAndroid TV.",
+      "version": "1.0.3",
+      "versionCode": 4999,
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-Proxy/releases"
     },
     {
       "id": "router",
