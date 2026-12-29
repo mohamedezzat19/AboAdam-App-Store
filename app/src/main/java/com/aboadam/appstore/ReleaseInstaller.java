@@ -250,8 +250,12 @@ final class ReleaseInstaller {
 
     static void checkAndInstall(Activity activity,JSONObject app){
         String repo=app.optString("repository",""),pkg=app.optString("packageName","");
-        if(repo.isEmpty()||pkg.isEmpty()){toast(activity,"بيانات التطبيق غير مكتملة.");return;}
-        toast(activity,"جاري جلب معلومات الإصدار...");
+        boolean directNotificationAction=activity instanceof DownloadActionActivity;
+        if(repo.isEmpty()||pkg.isEmpty()){
+            if(directNotificationAction)activity.finish();
+            else toast(activity,"بيانات التطبيق غير مكتملة.");
+            return;
+        }
         IO.execute(()->{
             try{
                 JSONObject release=getLatestReleaseWithApk(repo);
@@ -267,16 +271,22 @@ final class ReleaseInstaller {
                 if(installed!=null&&!canCompareVersions(release,installed))
                     throw new IOException("لا يمكن مقارنة الإصدار المنشور بالإصدار المثبّت؛ بيانات رقم الإصدار غير مكتملة.");
                 if(installed!=null&&!isNewerRelease(release,installed)){
-                    MAIN.post(()->{toast(activity,"التطبيق مثبت بالفعل على أحدث إصدار. لن يتم تنزيل نسخة مساوية أو أقدم.");if(activity instanceof DownloadActionActivity)activity.finish();});
+                    MAIN.post(()->{
+                        if(!directNotificationAction)toast(activity,"التطبيق مثبت بالفعل على أحدث إصدار. لن يتم تنزيل نسخة مساوية أو أقدم.");
+                        if(directNotificationAction)activity.finish();
+                    });
                     return;
                 }
                 String installedVersion=installed==null?"غير مثبت":installed.versionName+" ("+installed.versionCode+")";
                 String available=displayReleaseVersion(release);
-                String tag=release.optString("tag_name","");
                 MAIN.post(()->{
                     if(activity.isFinishing())return;
-                    showUpdateConfirmation(activity,app.optString("name","تحديث التطبيق"),installedVersion,
-                        available,asset.optLong("size",0),()->startDownload(activity,app,asset,url,release.optString("_store_signer_sha256","")));
+                    if(directNotificationAction){
+                        startDownload(activity,app,asset,url,release.optString("_store_signer_sha256",""));
+                    }else{
+                        showUpdateConfirmation(activity,app.optString("name","تحديث التطبيق"),installedVersion,
+                            available,asset.optLong("size",0),()->startDownload(activity,app,asset,url,release.optString("_store_signer_sha256","")));
+                    }
                 });
             }catch(Exception e){String msg=e.getMessage()==null?"تعذر فحص الإصدار":e.getMessage();MAIN.post(()->{if(!activity.isFinishing())showRetryError(activity,app,msg);});}
         });
@@ -359,7 +369,8 @@ final class ReleaseInstaller {
                     .putString("signer_sha256",signerSha256==null?"":signerSha256)
                     .build();
             DownloadWorker.enqueue(activity.getApplicationContext(),data);
-            toast(activity,"تمت إضافة "+app.optString("name","التطبيق")+" إلى قائمة التنزيلات. يمكنك بدء تنزيل تطبيقات أخرى دون إلغاء هذا التنزيل.");
+            if(!(activity instanceof DownloadActionActivity))
+                toast(activity,"تمت إضافة "+app.optString("name","التطبيق")+" إلى قائمة التنزيلات. يمكنك بدء تنزيل تطبيقات أخرى دون إلغاء هذا التنزيل.");
             if(activity instanceof DownloadActionActivity)activity.finish();
         }catch(Exception e){toast(activity,"تعذر إضافة التنزيل: "+e.getMessage());}
     }
