@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-29",
   "apps": [
     {
       "id": "share",
@@ -72,14 +72,14 @@
     },
     {
       "id": "vpn",
-      "name": "AboAdam VPN",
+      "name": "AboAdam Proxy",
       "packageName": "com.aboezzat.proxy",
       "category": "الشبكات والخصوصية",
       "group": "network",
       "minAndroid": "Android 7.0+",
-      "version": "1.0.2",
-      "versionCode": 3999,
-      "description": "عميل Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box.",
+      "version": "1.0.3",
+      "versionCode": 4999,
+      "description": "تطبيق Proxy وVPN لإدارة ملفات الاتصال والاشتراكات وتوجيه الشبكة باستخدام محرك sing-box، مع دعم بروتوكولات متعددة وأجهزة Android وAndroid TV.",
       "features": [
         "إدارة ملفات واشتراكات البروكسي",
         "تشغيل VPN أو Proxy حسب الإعداد",
@@ -90,8 +90,9 @@
       "glyph": "⬡",
       "color": "#49B8FF",
       "secondary": "#2463B5",
-      "releaseUrl": "https://github.com/mohamedezzat19/AboEzzat-VPN/releases",
-      "repository": "AboEzzat-VPN"
+      "releaseUrl": "https://github.com/mohamedezzat19/AboAdam-Proxy/releases",
+      "repository": "AboAdam-Proxy",
+      "shortName": "Proxy"
     },
     {
       "id": "router",
