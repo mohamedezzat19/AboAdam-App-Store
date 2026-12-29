@@ -65,8 +65,11 @@ public final class DownloadActionActivity extends Activity {
         notificationId=i.getIntExtra("notification_id",DownloadService.NOTIFICATION_ID);
         if(ACTION_CHECK_UPDATE.equals(a)){
             int alertId=i.getIntExtra("notification_id",0);
-            if(alertId!=0)androidx.core.app.NotificationManagerCompat.from(this).cancel(alertId);
-            JSONObject app=findCatalogApp(i.getStringExtra("app_id"));
+            androidx.core.app.NotificationManagerCompat alerts=androidx.core.app.NotificationManagerCompat.from(this);
+            if(alertId!=0)alerts.cancel(alertId);
+            String appId=i.getStringExtra("app_id");
+            if(appId!=null&&!appId.isEmpty())alerts.cancel(8100+(appId.hashCode()&0x3fff));
+            JSONObject app=findCatalogApp(appId);
             if(app==null){finish();return;}
             showPreparing();
             ReleaseInstaller.checkAndInstall(this,app);
