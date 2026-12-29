@@ -53,3 +53,10 @@
 ## Build
 
 GitHub Actions runs `gradle --no-daemon assembleDebug` on every push to `main` and uploads the APK as an Actions artifact.
+
+
+### Notification update flow
+
+- Tapping **تحديث** on a Firebase update alert dismisses that alert (and any matching legacy local-polling alert) immediately.
+- The notification action shows a minimal indeterminate loading spinner while release metadata and APK integrity are checked, then queues the download directly without opening the store-branded confirmation dialog.
+- The normal Android package installer remains responsible for the final installation confirmation.
